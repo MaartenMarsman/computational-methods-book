@@ -2,70 +2,74 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/index.html</loc>
-    <lastmod>2026-12-03T18:23:53.922Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/01-probability.html</loc>
-    <lastmod>2026-12-03T18:23:53.920Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.666Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/02-simulation.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.667Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/03-bayesian-inference-recap.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.667Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/04-markov-chains.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.667Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/05-diagnosing-markov-chains.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.667Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/06-metropolis.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.667Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/07-adaptive-metropolis.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/08-metropolis-hastings.html</loc>
-    <lastmod>2026-12-03T18:23:53.921Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/09-gibbs-sampling.html</loc>
-    <lastmod>2026-12-03T18:23:53.922Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
+  </url>
+  <url>
+    <loc>https://maartenmarsman.github.io/computational-methods-book/chapters/10-metropolis-within-gibbs.html</loc>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/references.html</loc>
-    <lastmod>2026-12-03T18:23:53.922Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.669Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/news.html</loc>
-    <lastmod>2026-12-03T18:23:53.922Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.668Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/appendices/A-software-setup.html</loc>
-    <lastmod>2026-12-03T18:23:53.920Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.666Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/appendices/B-notation.html</loc>
-    <lastmod>2026-12-03T18:23:53.920Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.666Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/appendices/C-mcmc-diagnostics.html</loc>
-    <lastmod>2026-12-03T18:23:53.920Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.666Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/appendices/D-conjugate-posteriors.html</loc>
-    <lastmod>2026-12-03T18:23:53.920Z</lastmod>
+    <lastmod>2026-12-03T22:41:51.666Z</lastmod>
   </url>
   <url>
     <loc>https://maartenmarsman.github.io/computational-methods-book/Stochastic-Simulation-for-Bayesian-Modeling.pdf</loc>
-    <lastmod>2026-12-03T18:26:21.537Z</lastmod>
+    <lastmod>2026-12-03T22:44:39.208Z</lastmod>
   </url>
 </urlset>

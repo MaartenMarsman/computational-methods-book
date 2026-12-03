@@ -68,7 +68,7 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-85f7a32731ed2b609fa7be27e34d4366.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-eb2eebd3878ee5c9fce3d2a614b0cd3d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-0b2b94c5a528e4e5a70806ea6f8266d3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -221,6 +221,12 @@ div.csl-indent {
  <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Gibbs Sampling</span></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./chapters/10-metropolis-within-gibbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Metropolis-within-Gibbs</span></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item">
@@ -347,7 +353,7 @@ div.csl-indent {
 <p>The book has five parts. Each builds on the concepts and methods introduced earlier.</p>
 <p><strong>Foundations.</strong> <a href="chapters/01-probability.html" class="quarto-xref"><span>1&nbsp; Probability</span></a> reviews probability distributions, the relations between joint, marginal, and conditional distributions, and transformations of random variables. <a href="chapters/02-simulation.html" class="quarto-xref"><span>2&nbsp; Simulation</span></a> introduces Monte Carlo integration, explains its accuracy, and develops methods for generating random draws. <a href="chapters/03-bayesian-inference-recap.html" class="quarto-xref"><span>3&nbsp; Bayesian Inference, Revisited</span></a> connects these ideas to Bayesian inference, including posterior summaries, marginal likelihoods, and Bayes factors. These chapters also explain why obtaining useful draws and evaluating integrals become more demanding as models grow.</p>
 <p><strong>Markov Chains.</strong> <a href="chapters/04-markov-chains.html" class="quarto-xref"><span>4&nbsp; Markov Chains</span></a> develops the properties of Markov chains and explains how their transitions can be constructed to preserve a chosen stationary distribution. <a href="chapters/05-diagnosing-markov-chains.html" class="quarto-xref"><span>5&nbsp; Diagnosing Markov Chains</span></a> uses simulations from Stan to introduce practical checks of chain behavior and estimates of Monte Carlo accuracy.</p>
-<p><strong>Sampling Algorithms.</strong> <a href="chapters/06-metropolis.html" class="quarto-xref"><span>6&nbsp; The Metropolis Algorithm</span></a> develops the Metropolis algorithm using ratios of posterior densities. <a href="chapters/07-adaptive-metropolis.html" class="quarto-xref"><span>7&nbsp; Adaptive Metropolis</span></a> turns it into a procedure that tunes its own step size, by way of the Robbins–Monro procedure. <a href="chapters/08-metropolis-hastings.html" class="quarto-xref"><span>8&nbsp; The Metropolis–Hastings Algorithm</span></a> generalizes the proposal distribution and introduces the independence sampler. <a href="chapters/09-gibbs-sampling.html" class="quarto-xref"><span>9&nbsp; Gibbs Sampling</span></a> introduces updates from conditional distributions. Chapter 10 (Metropolis-within-Gibbs) combines them with Metropolis steps when direct conditional sampling is unavailable, which gives a sampler that needs only the log posterior density. The code makes the connection between each algorithm’s mathematical definition and its implementation explicit.</p>
+<p><strong>Sampling Algorithms.</strong> <a href="chapters/06-metropolis.html" class="quarto-xref"><span>6&nbsp; The Metropolis Algorithm</span></a> develops the Metropolis algorithm using ratios of posterior densities. <a href="chapters/07-adaptive-metropolis.html" class="quarto-xref"><span>7&nbsp; Adaptive Metropolis</span></a> turns it into a procedure that tunes its own step size, by way of the Robbins–Monro procedure. <a href="chapters/08-metropolis-hastings.html" class="quarto-xref"><span>8&nbsp; The Metropolis–Hastings Algorithm</span></a> generalizes the proposal distribution and introduces the independence sampler. <a href="chapters/09-gibbs-sampling.html" class="quarto-xref"><span>9&nbsp; Gibbs Sampling</span></a> introduces updates from conditional distributions. <a href="chapters/10-metropolis-within-gibbs.html" class="quarto-xref"><span>10&nbsp; Metropolis-within-Gibbs</span></a> combines them with Metropolis steps when direct conditional sampling is unavailable, which gives a sampler that needs only the log posterior density. The code makes the connection between each algorithm’s mathematical definition and its implementation explicit.</p>
 <p><strong>Model Uncertainty.</strong> Chapter 11 (Bayesian Variable Selection) treats the inclusion of predictors as an unknown part of a regression model. Chapter 12 (Bayesian Model Averaging) uses posterior model probabilities to combine estimates and predictions across models, accounting for uncertainty about model choice.</p>
 <p><strong>Going Further.</strong> Chapter 13 (Hamiltonian Monte Carlo) introduces Hamiltonian Monte Carlo, the family of methods underlying Stan’s sampling algorithms. This chapter is optional, and the earlier chapters can be studied independently of it.</p>
 </section>

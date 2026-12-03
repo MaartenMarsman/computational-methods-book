@@ -103,7 +103,7 @@ div.csl-indent {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-85f7a32731ed2b609fa7be27e34d4366.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-eb2eebd3878ee5c9fce3d2a614b0cd3d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-0b2b94c5a528e4e5a70806ea6f8266d3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -285,6 +285,12 @@ window.Quarto = {
  <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Gibbs Sampling</span></span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10-metropolis-within-gibbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Metropolis-within-Gibbs</span></span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item">
@@ -454,7 +460,8 @@ Figure&nbsp;8.2: A log-Normal proposal with the uncorrected Metropolis rule, for
 </div>
 </div>
 </div>
-<p>The histogram in <a href="#fig-lognormal-wrong" class="quarto-xref">Figure&nbsp;<span>8.2</span></a> lies slightly to the left of the posterior density. Its mean is 0.718, against 0.737 for the posterior. The difference is systematic and does not disappear with more iterations. Nevertheless, the uncorrected Metropolis algorithm still defines a valid Markov chain. It has a stationary distribution and converges to that distribution, but not to the intended posterior. Its effective sample size can be large and several chains can have <span class="math inline">\(\widehat{R}\)</span> close to <span class="math inline">\(1\)</span>, even though they sample from the wrong distribution. These diagnostics assess sampling efficiency and agreement between chains, not whether the stationary distribution is the posterior we intended.</p>
+<p>The histogram in <a href="#fig-lognormal-wrong" class="quarto-xref">Figure&nbsp;<span>8.2</span></a> lies slightly to the left of the posterior density. Its mean is 0.718, against 0.737 for the posterior. The difference is systematic and does not disappear with more iterations. Nevertheless, the uncorrected Metropolis algorithm still defines a valid Markov chain. It has a stationary distribution and converges to that distribution, but not to the intended posterior.</p>
+<p>The diagnostics of <a href="05-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 5</span></a> do not reveal that the chain samples from the wrong distribution. We ran four chains of <span class="math inline">\(10{,}000\)</span> iterations of the uncorrected sampler from the starting values <span class="math inline">\(0.3\)</span>, <span class="math inline">\(0.7\)</span>, <span class="math inline">\(1.5\)</span>, and <span class="math inline">\(3\)</span>, and discarded the first <span class="math inline">\(500\)</span> iterations of each. The split <span class="math inline">\(\widehat{R}\)</span> is 1.000, and the effective sample size is 8,078 for the 38,000 draws. The mean of their draws is 0.718 with an MCSE of 0.0013, so the posterior mean of 0.737 is about 15 MCSEs away. These diagnostics assess sampling efficiency and agreement between chains, not whether the stationary distribution is the posterior we intended.</p>
 </section>
 <section id="the-hastings-correction" class="level3" data-number="8.1.2">
 <h3 data-number="8.1.2" class="anchored" data-anchor-id="the-hastings-correction"><span class="header-section-number">8.1.2</span> The Hastings correction</h3>
@@ -616,17 +623,19 @@ Table&nbsp;8.1: Three Metropolis–Hastings iterations with the log-Normal propo
 <span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>  )</span>
 <span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>For the log-Normal proposal with <span class="math inline">\(c = 0.5\)</span>, the two helper functions are one line each. We let <code>dlnorm()</code> evaluate the log proposal density rather than hard-coding the simplified correction <span class="math inline">\(\sigma^\star / \sigma\)</span>, so that the same sampler works for any proposal we can draw from and evaluate.</p>
+<p>For the log-Normal proposal with <span class="math inline">\(c = 0.5\)</span>, the two helper functions are one line each. We let <code>dlnorm()</code> evaluate the log proposal density rather than hard-coding the simplified correction <span class="math inline">\(\sigma^\star / \sigma\)</span>, so that the same sampler works for any proposal we can draw from and evaluate. We run four chains of <span class="math inline">\(10{,}000\)</span> iterations from the starting values <span class="math inline">\(0.3\)</span>, <span class="math inline">\(0.7\)</span>, <span class="math inline">\(1.5\)</span>, and <span class="math inline">\(3\)</span>.</p>
 <div class="cell" data-layout-align="center">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>propose_lognormal <span class="ot">&lt;-</span> <span class="cf">function</span>(sigma) sigma <span class="sc">*</span> <span class="fu">exp</span>(<span class="fu">rnorm</span>(<span class="dv">1</span>, <span class="at">mean =</span> <span class="dv">0</span>, <span class="at">sd =</span> <span class="fl">0.5</span>))</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>log_q_lognormal <span class="ot">&lt;-</span> <span class="cf">function</span>(to, from) <span class="fu">dlnorm</span>(to, <span class="at">meanlog =</span> <span class="fu">log</span>(from), <span class="at">sdlog =</span> <span class="fl">0.5</span>, <span class="at">log =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>fit_sigma <span class="ot">&lt;-</span> <span class="fu">metropolis_hastings</span>(log_posterior_sigma, <span class="at">init =</span> <span class="dv">1</span>, <span class="at">n_iter =</span> <span class="dv">10000</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">propose =</span> propose_lognormal,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">log_q =</span> log_q_lognormal)</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>fit_sigma<span class="sc">$</span>accept_rate</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.3602</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>inits <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.7</span>, <span class="fl">1.5</span>, <span class="dv">3</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>fits_sigma <span class="ot">&lt;-</span> <span class="fu">map</span>(inits, \(init) {</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">metropolis_hastings</span>(log_posterior_sigma, <span class="at">init =</span> init, <span class="at">n_iter =</span> <span class="dv">10000</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                      <span class="at">propose =</span> propose_lognormal, <span class="at">log_q =</span> log_q_lognormal)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">map_dbl</span>(fits_sigma, <span class="st">"accept_rate"</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.3590 0.3561 0.3581 0.3673</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
@@ -636,13 +645,24 @@ Table&nbsp;8.1: Three Metropolis–Hastings iterations with the log-Normal propo
 <img src="08-metropolis-hastings_files/figure-html/fig-mh-sigma-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mh-sigma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;8.4: Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the chain. Right: histogram of the draws after 500 burn-in iterations, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density.
+Figure&nbsp;8.4: Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the first chain, which starts at <span class="math inline">\(\sigma = 0.3\)</span>. Right: histogram of the draws of the four chains after 500 burn-in iterations each, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density.
 </figcaption>
 </figure>
 </div>
 </div>
 </div>
 <p>The histogram in <a href="#fig-mh-sigma" class="quarto-xref">Figure&nbsp;<span>8.4</span></a> follows the posterior density, where the histogram of the uncorrected sampler in <a href="#fig-lognormal-wrong" class="quarto-xref">Figure&nbsp;<span>8.2</span></a> did not. The two samplers use the same log-Normal proposal and differ only in the Hastings correction.</p>
+<p>We discard the first <span class="math inline">\(500\)</span> iterations of each chain and compute the split <span class="math inline">\(\widehat{R}\)</span>, the effective sample size, and the posterior mean with its MCSE.</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>sigma_chains <span class="ot">&lt;-</span> <span class="fu">sapply</span>(fits_sigma, \(fit) fit<span class="sc">$</span>draws<span class="sc">$</span>theta[<span class="dv">501</span><span class="sc">:</span><span class="dv">10000</span>])</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">rhat =</span> <span class="fu">rhat_basic</span>(sigma_chains, <span class="at">split =</span> <span class="cn">TRUE</span>), <span class="at">ess =</span> <span class="fu">ess_basic</span>(sigma_chains))</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        rhat         ess </span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    1.000206 8091.175925</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">mean =</span> <span class="fu">mean</span>(sigma_chains), <span class="at">mcse_mean =</span> <span class="fu">mcse_mean</span>(sigma_chains))</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;        mean   mcse_mean </span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.735814147 0.001361383</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The value of <span class="math inline">\(\widehat{R}\)</span> is below <span class="math inline">\(1.01\)</span>, and the effective sample size is 8,091 for the 38,000 draws, nearly the same as for the uncorrected sampler. The estimated posterior mean is 0.736 with an MCSE of 0.0014, and it differs from the posterior mean of 0.737 by less than its MCSE.</p>
 </section>
 </section>
 <section id="the-independence-sampler" class="level2" data-number="8.2">
@@ -666,15 +686,15 @@ r = \frac{f(\theta^\star)}{f(\theta^{(t)})} \times \frac{q(\theta^{(t)})}{q(\the
 <h3 data-number="8.2.2" class="anchored" data-anchor-id="a-normal-proposal-for-the-normalcauchy-posterior"><span class="header-section-number">8.2.2</span> A Normal proposal for the Normal–Cauchy posterior</h3>
 <p>In <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a>, we estimated the average hours of sleep <span class="math inline">\(\mu\)</span> with <span class="math inline">\(\sigma = 1\)</span> known, using two different prior distributions. With the <span class="math inline">\(\text{N}(7, 0.5^2)\)</span> prior, the posterior is exactly <span class="math inline">\(\text{N}(\mu_n, \tau_n^2)\)</span>. With the <span class="math inline">\(\text{Cauchy}(7, 0.5)\)</span> prior, the posterior has no closed form, and we sampled from it using a random walk. <a href="06-metropolis.html#fig-cauchy-posterior" class="quarto-xref">Figure&nbsp;<span>6.6</span></a> showed that the two posterior distributions nearly coincide for these data. We can therefore use the known Normal posterior as a proposal for the Cauchy-prior posterior.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(sleep_hours)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>tau2_n <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">/</span> <span class="fl">0.5</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> n <span class="sc">/</span> <span class="dv">1</span><span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>mu_n <span class="ot">&lt;-</span> tau2_n <span class="sc">*</span> (<span class="dv">7</span> <span class="sc">/</span> <span class="fl">0.5</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="fu">sum</span>(sleep_hours) <span class="sc">/</span> <span class="dv">1</span><span class="sc">^</span><span class="dv">2</span>)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>tau_n <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(tau2_n)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>log_posterior_cauchy <span class="ot">&lt;-</span> <span class="cf">function</span>(mu, <span class="at">y =</span> sleep_hours) {</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">dnorm</span>(y, <span class="at">mean =</span> mu, <span class="at">sd =</span> <span class="dv">1</span>, <span class="at">log =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dcauchy</span>(mu, <span class="at">location =</span> <span class="dv">7</span>, <span class="at">scale =</span> <span class="fl">0.5</span>, <span class="at">log =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(sleep_hours)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>tau2_n <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">/</span> <span class="fl">0.5</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> n <span class="sc">/</span> <span class="dv">1</span><span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>mu_n <span class="ot">&lt;-</span> tau2_n <span class="sc">*</span> (<span class="dv">7</span> <span class="sc">/</span> <span class="fl">0.5</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="fu">sum</span>(sleep_hours) <span class="sc">/</span> <span class="dv">1</span><span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>tau_n <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(tau2_n)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>log_posterior_cauchy <span class="ot">&lt;-</span> <span class="cf">function</span>(mu, <span class="at">y =</span> sleep_hours) {</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">sum</span>(<span class="fu">dnorm</span>(y, <span class="at">mean =</span> mu, <span class="at">sd =</span> <span class="dv">1</span>, <span class="at">log =</span> <span class="cn">TRUE</span>)) <span class="sc">+</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dcauchy</span>(mu, <span class="at">location =</span> <span class="dv">7</span>, <span class="at">scale =</span> <span class="fl">0.5</span>, <span class="at">log =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Before running the sampler, consider the weight function <span class="math inline">\(w(\mu) = f(\mu) / q(\mu)\)</span>, which determines the acceptance probability of each candidate. The target is proportional to the likelihood times the Cauchy prior, while the proposal is proportional to the same likelihood times the Normal prior. Thus, <span class="math display">\[
 \begin{aligned}
@@ -703,21 +723,21 @@ Figure&nbsp;8.5: The weight function <span class="math inline">\(w(\mu) = f(\mu)
 <p>The Normal proposal closely resembles the Cauchy-prior posterior over the range of values where most of the posterior probability lies. Consequently, the ratio <span class="math inline">\(w(\mu) = f(\mu)/q(\mu)\)</span> changes little across this range. The weights of the proposed and current values will usually be similar, giving acceptance probabilities close to one. We therefore expect a high acceptance rate.</p>
 <p>We can now run the sampler. Because the proposal does not depend on the current state, <code>propose()</code> ignores its argument and <code>log_q()</code> ignores <code>from</code>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fit_indep <span class="ot">&lt;-</span> <span class="fu">metropolis_hastings</span>(log_posterior_cauchy, <span class="at">init =</span> <span class="fl">6.7</span>, <span class="at">n_iter =</span> <span class="dv">10000</span>,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">propose =</span> \(mu) <span class="fu">rnorm</span>(<span class="dv">1</span>, mu_n, tau_n),</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">log_q =</span> \(to, from) <span class="fu">dnorm</span>(to, mu_n, tau_n, <span class="at">log =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">accept_rate =</span> fit_indep<span class="sc">$</span>accept_rate, <span class="at">ess =</span> <span class="fu">ess_basic</span>(fit_indep<span class="sc">$</span>draws<span class="sc">$</span>theta))</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; accept_rate         ess </span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      0.9627   8740.3172</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>fit_indep <span class="ot">&lt;-</span> <span class="fu">metropolis_hastings</span>(log_posterior_cauchy, <span class="at">init =</span> <span class="fl">6.7</span>, <span class="at">n_iter =</span> <span class="dv">10000</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">propose =</span> \(mu) <span class="fu">rnorm</span>(<span class="dv">1</span>, mu_n, tau_n),</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>                                 <span class="at">log_q =</span> \(to, from) <span class="fu">dnorm</span>(to, mu_n, tau_n, <span class="at">log =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">accept_rate =</span> fit_indep<span class="sc">$</span>accept_rate, <span class="at">ess =</span> <span class="fu">ess_basic</span>(fit_indep<span class="sc">$</span>draws<span class="sc">$</span>theta))</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; accept_rate         ess </span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      0.9627   8740.3172</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The observed acceptance rate is 0.96, and the effective sample size is 8740 out of <span class="math inline">\(10{,}000\)</span> iterations. We compare this with the random walk of <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a> on the same posterior, using its hand-tuned step size of <span class="math inline">\(0.5\)</span>.</p>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>fit_walk <span class="ot">&lt;-</span> <span class="fu">metropolis</span>(log_posterior_cauchy, <span class="at">init =</span> <span class="fl">6.7</span>, <span class="at">n_iter =</span> <span class="dv">10000</span>, <span class="at">step_size =</span> <span class="fl">0.5</span>)</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">accept_rate =</span> fit_walk<span class="sc">$</span>accept_rate, <span class="at">ess =</span> <span class="fu">ess_basic</span>(fit_walk<span class="sc">$</span>draws<span class="sc">$</span>theta))</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; accept_rate         ess </span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       0.441    2250.484</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>fit_walk <span class="ot">&lt;-</span> <span class="fu">metropolis</span>(log_posterior_cauchy, <span class="at">init =</span> <span class="fl">6.7</span>, <span class="at">n_iter =</span> <span class="dv">10000</span>, <span class="at">step_size =</span> <span class="fl">0.5</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">accept_rate =</span> fit_walk<span class="sc">$</span>accept_rate, <span class="at">ess =</span> <span class="fu">ess_basic</span>(fit_walk<span class="sc">$</span>draws<span class="sc">$</span>theta))</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; accept_rate         ess </span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       0.441    2250.484</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The random walk produces about 2250 effective draws from the same number of iterations, and the independence sampler 4 times as many. Every candidate comes from a distribution close to the posterior, and nearly every one is accepted.</p>
 </section>
