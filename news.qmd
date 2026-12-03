@@ -13,9 +13,19 @@ tools/release.sh turns the block into the entry for the new version.
 
 <!-- dev-start -->
 ::: {.content-visible when-meta="dev-build"}
-## Version 0.2, in preparation {.unnumbered}
+## In preparation {.unnumbered}
 
-The next release will contain everything in version 0.1.2 and the changes below.
+The next release will contain everything in version 0.2 and the changes below.
+
+Changes since version 0.2:
+
+- Nothing yet.
+:::
+<!-- dev-end -->
+
+## Version 0.2 (3 December 2026) {.unnumbered}
+
+Released 3 December 2026. You can [compare every changed line since version 0.1.2 on GitHub](https://github.com/MaartenMarsman/computational-methods-book/compare/v0.1.2...v0.2).
 
 Changes since version 0.1.2:
 
@@ -43,8 +53,7 @@ Changes since version 0.1.2:
     - Exercise 7.3 (was 6.3), part b, now asks how many consecutive rejections it takes at least. Part c no longer says that both chains report an acceptance rate of 0.44. It now asks under which of your two explanations they could.
     - Exercise 7.4 (was 6.4) has an acceptance rate of 0.95 after the freeze, where it had 0.05, because a step-size trajectory that is still climbing belongs to steps that are too small.
     - Exercise 8.7 (was 7.7), part c, now starts by returning to the scale of $\pi$. It used to ask why the prior does so much worse as a proposal than in Exercise 7.4, but the two acceptance rates are about the same. It now asks why the prior is a poor proposal although the data are close to its center.
-:::
-<!-- dev-end -->
+
 
 ## Version 0.1.2 (27 November 2026) {.unnumbered}
 
