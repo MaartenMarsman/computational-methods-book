@@ -46,7 +46,7 @@ This appendix collects the symbols used for data, probability distributions, Mar
 | $\alpha(\theta, \theta^\star) = \min\{1, r\}$ | acceptance probability |
 | $u \sim \text{Unif}(0, 1)$ | the uniform draw that decides acceptance |
 | $c$ | step size of a random-walk proposal, $\theta^\star \sim \text{N}(\theta^{(t)}, c^2)$ |
-| $\alpha^\ast$, $\gamma_t$ | target acceptance rate and learning rate in Robbins–Monro adaptation (@sec-adaptive-metropolis) |
+| $\alpha^\star$, $\gamma_t$ | target acceptance rate and learning rate in Robbins–Monro adaptation (@sec-adaptive-metropolis) |
 | $\mathbf{P}$, $P_{ij}$ | transition matrix of a discrete chain; probability of moving from state $i$ to state $j$ (@sec-markov-chains) |
 | $K(\theta, \theta')$ | transition density between distinct states of a continuous chain; rejections also give a probability of staying at the current state |
 | $\boldsymbol{\pi}$ | stationary distribution of a discrete chain, a row vector with $\boldsymbol{\pi} \mathbf{P} = \boldsymbol{\pi}$ |

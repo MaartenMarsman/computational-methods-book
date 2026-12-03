@@ -161,7 +161,7 @@ In the integral, each value $g(x)$ is weighted by the density $f(x)$. In the Mon
 
 We computed such an average for the race. There, $X$ is the pair of durations, $f$ is their joint density, and $g$ is the indicator that the stop process wins, $g(x_{\text{go}},x_{\text{stop}})=\mathbb{1}\{300+x_{\text{stop}}<x_{\text{go}}\}$. In step 1, we drew 100,000 pairs of durations, and in step 2, `mean(stop_wins)` averaged the indicator over these pairs.
 
-To see how well this works, we apply it to an integral whose value we know. We estimate the mathematical constant $\pi\approx3.14159$ using points drawn in a square [@hanada2022mcmc, Section 2.2]. In this example only, $\pi$ denotes the circle constant and not Sara's on-time probability.
+To see how well this works, we apply it to an integral whose value we know. We estimate the mathematical constant $\pi\approx3.14159$ using points drawn in a square [@hanada2022mcmc, Section 2.2]. In this example, $\pi$ denotes the circle constant and not Sara's on-time probability.
 
 A circle of radius $r$ has area $\pi r^2$, so a quarter of a circle of radius one has area $\pi/4$. We place this quarter circle in the unit square, whose horizontal and vertical coordinates both range from zero to one. The square has area one. If we draw points uniformly across the square, the probability that a point falls in the quarter circle is therefore equal to its fraction of the square's area, $(\pi/4)/1=\pi/4$.
 
@@ -629,7 +629,7 @@ In this pair,
 
 The first and third statements describe how we generated the pair. The second and fourth follow from the other factorization. To obtain many draws from one conditional distribution $f(x_1\mid x_2)$, we collect the pairs in which $X_2$ has the value $x_2$. This can be inefficient when few pairs match, and it is not directly possible when $X_2$ is continuous, because the probability of drawing an exact value is zero. We return to these limitations at the end of this section.
 
-Our example is Sara's commute from @sec-probability. Her prior distribution for the on-time probability is $\pi\sim\text{Beta}(7,5)$, and she records how many of twenty trains are on time. She treats her journeys as independent given $\pi$, so the count $Y$ has a Binomial distribution, $Y\mid\pi\sim\text{Bin}(20,\pi)$. Here, $\pi$ takes the role of $X_1$ and $Y$ the role of $X_2$.
+Our example is Sara's commute from @sec-probability. Her prior distribution for the on-time probability is $\pi\sim\text{Beta}(7,5)$, and she records how many of twenty trains are on time. She treats her journeys as independent given $\pi$, so the count $Y$ has a Binomial distribution, $Y\mid\pi\sim\text{Binomial}(20,\pi)$. Here, $\pi$ takes the role of $X_1$ and $Y$ the role of $X_2$.
 
 ### Drawing pairs
 
@@ -781,7 +781,7 @@ c. If you could choose a proposal $q$ that is proportional to $h$, what would $M
 
 ::: {.exercise}
 **Exercise 2.4 (Retaining matching draws as rejection sampling)**
-Consider a model for counts, with a Gamma prior on the expected count $\lambda$: $\lambda \sim \text{Gamma}(3, 1)$ and $Y_i \mid \lambda \sim \text{Pois}(\lambda)$ for $i = 1, \ldots, 6$, with observed data $y = (2, 0, 4, 1, 3, 2)$. The Gamma parameters are shape and rate, so its density is $f(\lambda)=\lambda^2e^{-\lambda}/2$ for $\lambda>0$. Conditional on $\lambda$, the six counts are independent and $P(Y_i=k\mid\lambda)=e^{-\lambda}\lambda^k/k!$. In R, use `rgamma(N, shape = 3, rate = 1)` and `rpois(N, lambda)` to simulate these distributions.
+Consider a model for counts, with a Gamma prior on the expected count $\lambda$: $\lambda \sim \text{Gamma}(3, 1)$ and $Y_i \mid \lambda \sim \text{Poisson}(\lambda)$ for $i = 1, \ldots, 6$, with observed data $y = (2, 0, 4, 1, 3, 2)$. The Gamma parameters are shape and rate, so its density is $f(\lambda)=\lambda^2e^{-\lambda}/2$ for $\lambda>0$. Conditional on $\lambda$, the six counts are independent and $P(Y_i=k\mid\lambda)=e^{-\lambda}\lambda^k/k!$. In R, use `rgamma(N, shape = 3, rate = 1)` and `rpois(N, lambda)` to simulate these distributions.
 
 a. Describe how composition sampling and retaining the matching draws produce draws from the posterior of $\lambda$.
 b. Identify the proposal, the target, and the acceptance probability of the equivalent rejection sampler.

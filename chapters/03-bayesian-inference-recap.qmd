@@ -57,7 +57,7 @@ y <- sum(moma_sample$genx)
 n <- nrow(moma_sample)
 ```
 
-We use a Binomial sampling model, $Y\mid\pi\sim\text{Bin}(n,\pi)$, treating the classifications as independent observations with a common probability $\pi$. We assign $\pi$ a $\text{Beta}(4,6)$ prior, with mean $4/(4+6)=0.4$. This prior describes uncertainty about the proportion in the collection. It does not assert that the observed sample proportion will be exactly 0.4. Combining the Binomial likelihood and Beta prior gives
+We use a Binomial sampling model, $Y\mid\pi\sim\text{Binomial}(n,\pi)$, treating the classifications as independent observations with a common probability $\pi$. We assign $\pi$ a $\text{Beta}(4,6)$ prior, with mean $4/(4+6)=0.4$. This prior describes uncertainty about the proportion in the collection. It does not assert that the observed sample proportion will be exactly 0.4. Combining the Binomial likelihood and Beta prior gives
 $$
 f(\pi \mid y) \propto \binom{n}{y} \pi^{y} (1 - \pi)^{n - y} \times \frac{\pi^{3} (1 - \pi)^{5}}{B(4, 6)}.
 $$
@@ -140,8 +140,8 @@ The three conjugate pairs in @tbl-conjugate can each be obtained by collecting t
 
 | Likelihood | Prior | Posterior |
 |---|---|---|
-| $Y \mid \pi \sim \text{Bin}(n, \pi)$ | $\pi \sim \text{Beta}(\alpha, \beta)$ | $\text{Beta}(\alpha + y,\; \beta + n - y)$ |
-| $Y_i \mid \lambda \sim \text{Pois}(\lambda)$, $i = 1, \ldots, n$ | $\lambda \sim \text{Gamma}(s, r)$ | $\text{Gamma}(s + \sum_i y_i,\; r + n)$ |
+| $Y \mid \pi \sim \text{Binomial}(n, \pi)$ | $\pi \sim \text{Beta}(\alpha, \beta)$ | $\text{Beta}(\alpha + y,\; \beta + n - y)$ |
+| $Y_i \mid \lambda \sim \text{Poisson}(\lambda)$, $i = 1, \ldots, n$ | $\lambda \sim \text{Gamma}(s, r)$ | $\text{Gamma}(s + \sum_i y_i,\; r + n)$ |
 | $Y_i \mid \mu \sim \text{N}(\mu, \sigma^2)$, $\sigma$ known | $\mu \sim \text{N}(\theta, \tau^2)$ | $\text{N}\!\left(\dfrac{\theta/\tau^2 + n\bar{y}/\sigma^2}{1/\tau^2 + n/\sigma^2},\; \dfrac{1}{1/\tau^2 + n/\sigma^2}\right)$ |
 
 : Three conjugate models. For repeated observations in the Poisson and Normal rows, observations are independent conditional on their parameter. The posterior parameters follow by adding the log likelihood and log prior and matching the resulting kernel. {#tbl-conjugate}
@@ -336,7 +336,7 @@ So far we have calculated probabilities for ranges of $\pi$ within one model, su
 An **interval hypothesis** says that the parameter lies in a range, such as $\pi < 0.2$ or $0.15 < \pi < 0.25$. Its posterior probability is an expectation and is computed as in the previous section. A **point hypothesis** specifies a single value, such as $\pi=0.2$. A separate point-null model assigns its parameter probability to that value. Its posterior model probability comes from comparing it with an alternative model.
 :::
 
-We compare two models for the data: $H_0$, in which $\pi$ is fixed at $0.2$, and $H_1$, in which $\pi$ is unknown and has the $\text{Beta}(4, 6)$ prior. Each model makes a prediction about the data, and the prediction is its **marginal likelihood**, the very normalizing constant we have been avoiding:
+We compare two models for the data: $H_0$, in which $\pi$ is fixed at $0.2$, and $H_1$, in which $\pi$ is unknown and has the $\text{Beta}(4, 6)$ prior. Each model assigns a probability to the observed data, its **marginal likelihood**. For $H_1$, this is the normalizing constant we have been avoiding:
 $$
 f(y \mid H_0) = f(y \mid \pi = 0.2),
 \qquad
@@ -606,7 +606,7 @@ The Beta row approximates the exact posterior mean of `r round(exact["mean"], 3)
 
 ### Two parameters
 
-Grid approximation extends to two parameters by gridding each and evaluating the log posterior at every combination. Consider a further question about the modern art data. Does the Gen X proportion differ between artists recorded as female and male? Restricting to the `r sum(moma_sample$gender %in% c("female", "male"))` artists who are recorded as female or male, we model $Y_i \mid \pi_i \sim \text{Bern}(\pi_i)$ with
+Grid approximation extends to two parameters by gridding each and evaluating the log posterior at every combination. Consider a further question about the modern art data. Does the Gen X proportion differ between artists recorded as female and male? Restricting to the `r sum(moma_sample$gender %in% c("female", "male"))` artists who are recorded as female or male, we model $Y_i \mid \pi_i \sim \text{Bernoulli}(\pi_i)$ with
 $$
 \log \frac{\pi_i}{1 - \pi_i} = \beta_0 + \beta_1 \cdot \text{female}_i,
 \qquad
@@ -761,7 +761,7 @@ Explain, in words and in one formula, why we can compute posterior means, credib
 **Exercise 3.2 (Kernel recognition)**
 Derive the second and third rows of @tbl-conjugate by kernel recognition.
 
-a. For $Y_1, \ldots, Y_n \mid \lambda \sim \text{Pois}(\lambda)$ and $\lambda \sim \text{Gamma}(s, r)$, write the prior kernel and the joint likelihood kernel, multiply them, and identify the posterior.
+a. For $Y_1, \ldots, Y_n \mid \lambda \sim \text{Poisson}(\lambda)$ and $\lambda \sim \text{Gamma}(s, r)$, write the prior kernel and the joint likelihood kernel, multiply them, and identify the posterior.
 b. For $Y_1, \ldots, Y_n \mid \mu \sim \text{N}(\mu, \sigma^2)$ with $\sigma$ known and $\mu \sim \text{N}(\theta, \tau^2)$, do the same. Hint: expand the squares in the exponent, collect the terms in $\mu^2$ and in $\mu$, and complete the square.
 c. Now replace the prior in (a) by $\log \lambda \sim \text{N}(0, 1)$. Show that step 3 of the kernel recognition box fails, and write the `log_posterior(lambda)` function for this model anyway.
 :::

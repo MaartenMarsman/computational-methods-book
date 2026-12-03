@@ -69,7 +69,7 @@ The last expression is a weighted average of the prior mean and the sample propo
 
 Now suppose $y_1,\ldots,y_n$ are counts from $n$ observation periods of equal length. We model them as independent given a common expected count $\lambda$:
 $$
-Y_i\mid\lambda\sim\text{Pois}(\lambda),
+Y_i\mid\lambda\sim\text{Poisson}(\lambda),
 \qquad i=1,\ldots,n.
 $$
 For a single observation, the probability is $\lambda^{y_i}e^{-\lambda}/y_i!$. Conditional independence lets us multiply these probabilities to obtain the joint likelihood:

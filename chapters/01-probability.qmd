@@ -262,7 +262,7 @@ So far, we have worked with a Beta distribution for Sara's prior and a uniform d
 These distributions also illustrate two points about CDFs and quantiles. First, not every CDF has a simple formula. The Exponential CDF does, whereas the Normal CDF is defined by an integral that has no simpler expression. R can evaluate both CDFs and their quantile functions. Second, the CDF of a discrete variable is a step function. For many cumulative probabilities $u$, there is no value $x$ for which $F(x)=u$. The quantile function therefore returns the smallest value $x$ for which $F(x)\ge u$.
 
 ::: {.bookbox title="The Binomial distribution"}
-The number of successes $X$ in $n$ independent trials, each with success probability $\pi$, has a Binomial distribution, $X\sim\text{Bin}(n,\pi)$. The Binomial coefficient $\binom{n}{x}=\frac{n!}{x!\,(n-x)!}$ counts the ways to arrange $x$ successes among the $n$ trials. With a single trial, $n=1$, this is the **Bernoulli distribution** of one binary observation, such as one train that is on time or late.
+The number of successes $X$ in $n$ independent trials, each with success probability $\pi$, has a Binomial distribution, $X\sim\text{Binomial}(n,\pi)$. The Binomial coefficient $\binom{n}{x}=\frac{n!}{x!\,(n-x)!}$ counts the ways to arrange $x$ successes among the $n$ trials. With a single trial, $n=1$, this is the **Bernoulli distribution** of one binary observation, such as one train that is on time or late.
 $$
 \begin{aligned}
 \text{pmf}\quad & f(x)=\binom{n}{x}\pi^{x}(1-\pi)^{n-x},\qquad x=0,1,\ldots,n\\
@@ -276,7 +276,7 @@ The R functions are `dbinom(x, size = n, prob = pi)`, `pbinom()`, `qbinom()`, an
 :::
 
 ::: {.bookbox title="The Poisson distribution"}
-The number $X$ of events occurring in a fixed interval is often modeled with a Poisson distribution, $X\sim\text{Pois}(\lambda)$, when events occur independently at a constant average rate. An example could be the number of trains cancelled on Sara's route in a month.
+The number $X$ of events occurring in a fixed interval is often modeled with a Poisson distribution, $X\sim\text{Poisson}(\lambda)$, when events occur independently at a constant average rate. An example could be the number of trains cancelled on Sara's route in a month.
 $$
 \begin{aligned}
 \text{pmf}\quad & f(x)=\frac{\lambda^{x}e^{-\lambda}}{x!},\qquad x=0,1,2,\ldots\\
@@ -371,7 +371,7 @@ wrap_plots(c(dist_top, dist_bottom), nrow = 2) &
         axis.text = element_text(size = 7))
 ```
 
-@fig-recurring shows one member of each family. The two counts have a probability mass at every whole number, and their CDFs rise in steps. The CDFs of the two continuous variables rise smoothly. In each bottom panel, we read the median from the CDF as in @fig-cdf-quantile. For the $\text{Bin}(20, 0.6)$ distribution, $F(11)=`r sprintf("%.2f", pbinom(11, 20, 0.6))`$ lies below $0.5$ and $F(12)=`r sprintf("%.2f", pbinom(12, 20, 0.6))`$ is the first value of the CDF that reaches it. The median is therefore $12$, which is the value that `qbinom(0.5, size = 20, prob = 0.6)` returns.
+@fig-recurring shows one member of each family. The two counts have a probability mass at every whole number, and their CDFs rise in steps. The CDFs of the two continuous variables rise smoothly. In each bottom panel, we read the median from the CDF as in @fig-cdf-quantile. For the $\text{Binomial}(20, 0.6)$ distribution, $F(11)=`r sprintf("%.2f", pbinom(11, 20, 0.6))`$ lies below $0.5$ and $F(12)=`r sprintf("%.2f", pbinom(12, 20, 0.6))`$ is the first value of the CDF that reaches it. The median is therefore $12$, which is the value that `qbinom(0.5, size = 20, prob = 0.6)` returns.
 
 The table in @sec-notation lists the notation and the R functions for every distribution in this book. Exercise 1.5 asks you to look up three distributions that the boxes do not cover.
 
@@ -619,7 +619,7 @@ $$
 
 For the odds, we have $g^{-1}(w)=w/(1+w)$ and the Jacobian is $1/(1+w)^2$, in agreement with our derivation above.
 
-We have seen that probabilities and quantiles carry over to the new scale. Expectations, however, do not. For example, the prior mean of the odds is not equal to the odds at the prior mean of $\pi$:
+We have seen that probabilities and quantiles carry over to the new scale. Expectations, in general, do not. For example, the prior mean of the odds is not equal to the odds at the prior mean of $\pi$:
 
 ```{r}
 integrate(function(w) w * d_odds(w), lower = 0, upper = Inf)   # mean of the odds
@@ -779,9 +779,9 @@ Finally, some functions combine variables and cannot be inverted. For example, a
 In this chapter, you reviewed the probability theory that the rest of the book builds on.
 
 - A **density** assigns probabilities to intervals through areas. **Expectations** are probability-weighted sums, $\sum_x g(x)f(x)$, or integrals, $\int g(x)f(x)\,dx$, and means, variances, and event probabilities can all be written this way. The **CDF** is $F(x)=P(X\le x)$, and for a continuous, strictly increasing CDF, the **quantile function** $F^{-1}$ is its inverse.
-- A **multivariate distribution** describes several random variables together. The **joint distribution** of two variables is the product of a marginal and a conditional distribution, $f(x,y)=f(x)f(y\mid x)$. Integrating or summing out one variable gives the **marginal distribution** of the other. Restricting the joint distribution to an observed value and rescaling gives a **conditional distribution**, which is Bayes' rule. The posterior is proportional to the product of prior and likelihood.
+- A **multivariate distribution** describes several random variables together. The **joint distribution** of two variables is the product of a marginal and a conditional distribution, $f(x,y)=f(x)f(y\mid x)$. Integrating or summing out one variable gives the **marginal distribution** of the other. Restricting the joint distribution to an observed value and rescaling gives a **conditional distribution**. Bayes' rule is this step with the joint distribution written as a product, so the posterior is proportional to the product of prior and likelihood.
 - Expectations of sums add. Variances of sums add when the variables are **independent**, and an average of $N$ independent variables with variance $\sigma^2$ has variance $\sigma^2/N$.
-- Under a transformation, probabilities and quantiles carry over to the new scale, expectations do not, and densities acquire a **Jacobian** factor, $f_Y(y)=f_X(g^{-1}(y))\,|dg^{-1}(y)/dy|$. For several variables the factor is the absolute determinant of the matrix of partial derivatives of the inverse transformation.
+- Under a transformation, probabilities and quantiles carry over to the new scale, expectations in general do not, and densities acquire a **Jacobian** factor, $f_Y(y)=f_X(g^{-1}(y))\,|dg^{-1}(y)/dy|$. For several variables the factor is the absolute determinant of the matrix of partial derivatives of the inverse transformation.
 - A continuous variable transformed by its own CDF is uniformly distributed, and a uniform variable transformed by a quantile function $F^{-1}$ has CDF $F$.
 - A linear transformation of two independent standard Normal variables gives the **bivariate Normal distribution** with correlation $\rho$, whose conditional distributions are $\text{N}(\rho x_1, 1-\rho^2)$.
 
@@ -825,7 +825,7 @@ c. Are $X$ and $Y$ independent? Give the joint distribution that two independent
 :::
 
 ::: {.exercise}
-**Exercise 1.3 (Two readings of one formula)**
+**Exercise 1.3 (Summing over $y$ and integrating over $\pi$)**
 Consider $f(y\mid\pi)=\binom{20}{y}\pi^y(1-\pi)^{20-y}$ from Sara's model.
 
 a. Fix $\pi=0.6$ and add $f(y\mid\pi)$ over $y=0,\ldots,20$ with `dbinom()`. What is the total, and why?

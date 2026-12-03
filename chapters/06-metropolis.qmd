@@ -25,7 +25,7 @@ library(mvtnorm)
 - Verify the detailed balance property of the Metropolis algorithm.
 - Explain how step size affects the efficiency of the Markov chain, and tune the algorithm using its acceptance rate, trace plots, and effective sample size.
 - Sample from a posterior using the Metropolis algorithm.
-- Diagnose implementation errors by examining the states recorded after acceptance and rejection.
+- Explain why the current state is recorded again when a proposal is rejected.
 - Extend the Metropolis algorithm to sample from multi-parameter distributions and explain why its efficiency decreases as the number of parameters grows.
 :::
 
@@ -225,7 +225,7 @@ Given a target log density $\ell$, a starting value $\theta^{(0)}$, and a symmet
 
 1. **Propose.** Draw $\theta^\star \sim q(\theta^\star \mid \theta^{(t)})$.
 2. **Compare.** Compute $\log r = \ell(\theta^\star) - \ell(\theta^{(t)})$.
-3. **Accept or reject.** If $\log r \geq 0$, set $\theta^{(t+1)} = \theta^\star$. Otherwise draw $u \sim \text{Unif}(0,1)$ and set $\theta^{(t+1)} = \theta^\star$ if $\log u < log r$, and $\theta^{(t+1)} = \theta^{(t)}$ if not.
+3. **Accept or reject.** If $\log r \geq 0$, set $\theta^{(t+1)} = \theta^\star$. Otherwise draw $u \sim \text{Unif}(0,1)$ and set $\theta^{(t+1)} = \theta^\star$ if $\log u < \log r$, and $\theta^{(t+1)} = \theta^{(t)}$ if not.
 
 Repeat for $t = 0, 1, 2, \ldots$. After $T$ iterations, the recorded states are $\theta^{(1)},\ldots,\theta^{(T)}$.
 :::
@@ -415,11 +415,11 @@ An aperiodic chain is not restricted to returning to a state at fixed intervals.
 
 ## Targets beyond the Normal
 
-We have established that the Metropolis algorithm satisfies detailed balance and, under the conditions discussed above, converges to the target distribution. We can therefore move beyond posterior distributions known in closed form and use the algorithm for more complicated problems. It is time to take the training wheels off. In this section, we consider two examples with nonconjugate prior distributions.
+We have established that the Metropolis algorithm satisfies detailed balance and, under the conditions discussed above, converges to the target distribution. We can therefore move beyond posterior distributions known in closed form and use the algorithm for more complicated problems. It is time to take the training wheels off. In this section, we consider two targets that are not conjugate posteriors.
 
 ### A robust prior for the sleep example
 
-In our analysis of the average number of hours first-year students sleep we started with a $\text{N}(7\text{, } 0.5^2)$ prior for the unknown average number of hours $\mu$. This prior is quite confident. For example, it puts almost no mass below six hours. 
+In our analysis of the average number of hours first-year students sleep we started with a $\text{N}(7\text{, } 0.5^2)$ prior for the unknown average number of hours $\mu$. This prior is quite confident. For example, it puts only about $2$% of its probability below six hours. 
 
 Suppose we believe that an average of seven hours of sleep is most plausible, but we are uncertain and want to allow for the possibility that we are badly wrong. A common choice in such cases is the **Cauchy prior**, $\mu \sim \text{Cauchy}(7\text{, } 0.5)$, which has the same location as the Normal prior distribution but much heavier tails, assigning more probability to values far from seven hours. Its scale parameter $0.5$ controls the spread but is not a standard deviation, because the Cauchy distribution has no finite variance. @fig-cauchy-prior compares the $\text{N}(7\text{, } 0.5^2)$ and the $\text{Cauchy}(7\text{, } 0.5)$ densities. The Cauchy density is lower at the center and assigns more probability to the tails, where the Normal density is practically zero.
 
@@ -523,7 +523,7 @@ p_mix_trace | p_mix_hist
 
 The small-step chain accepted `r round(100 * fit_small$accept_rate)`% of its proposals, yet it never moved from the left mode to the right mode in $10,000$ iterations. In contrast, the large-step chain accepted `r round(100 * fit_large$accept_rate)`% of its proposals and moved between the two modes `r sum(diff(sign(fit_large$draws$theta)) != 0)` times. A high acceptance rate therefore does not guarantee good exploration of the target distribution.
 
-To travel from $-5$ to $+5$ with a step size of $0.5$, the chain would likely have to accept a sequence of moves through the region around zero, where the target density is low, or propose a value 10 step sizes away from a state in the left mode. Neither occurred in this run.
+To travel from $-5$ to $+5$ with a step size of $0.5$, the chain would likely have to accept a sequence of moves through the region around zero, where the target density is low, or jump to the right mode in one proposal, a move of about twenty step sizes from $-5$. Neither occurred in this run.
 
 But we have just shown that the Metropolis algorithm has the correct stationary distribution. Why, then, does it appear to fail with a step size of $0.5$ for this target? The problem is not that the algorithm targets the wrong distribution, but that it explores the correct one very slowly. The chain can eventually move between the two modes, but with this step size, such moves may take an extraordinarily long time. A step size that works well for one target distribution may therefore work poorly for another. In the next section, we investigate how the step size of the Normal proposal distribution affects the efficiency of the Metropolis algorithm.
 
@@ -606,7 +606,7 @@ tibble(step_size = step_sizes,
 
 The middle chain is therefore worth roughly `r round(ess_basic(fits[[2]]$draws$theta) / max(ess_basic(fits[[1]]$draws$theta), ess_basic(fits[[3]]$draws$theta)))` times as many independent draws as the better of the other two, despite using the same number of iterations.
 
-### What step size should we use?
+### The optimal step size
 
 Step size affects how efficiently the Markov chain explores the target distribution. The simulations above suggest that there is an optimal step size. The Metropolis algorithm we have used is called a **random-walk Metropolis algorithm** because it proposes new values by adding a random step to the current state. @gelman1996efficient showed that for a random-walk Metropolis algorithm with a Normal proposal distribution and a Normal target distribution, the optimal step size is about $2.4$ times the standard deviation of the target, which corresponds to an acceptance rate of approximately $44$%. Although this acceptance rate need not be optimal for other target distributions, it is a useful heuristic that often gives close-to-optimal efficiency in practice.
 
@@ -659,7 +659,7 @@ Increasing the step size decreases the acceptance rate. With very small steps, t
 
 The corresponding step size also performs well in terms of effective sample size. In the right panel of @fig-ess-curve, the dashed line passes close to the highest effective sample size among the step sizes investigated. Thus, the theoretical acceptance rate of $44$% is close to optimal in our simulation, with a corresponding step size of approximately `r round(step_44, 1)`. This is the step size we have used throughout the chapter.
 
-### What step size to choose?
+### Choosing a step size in practice
 
 The results for our sleep survey agree closely with the theoretical predictions. The optimal acceptance rate of $44$% does not necessarily apply to other target or proposal distributions, but we can use it as a starting point for tuning one-dimensional Metropolis algorithms. Even if we aim for an acceptance rate close to $44$%, we do not know in advance which step size will produce it. We must find a suitable step size through trial and error.
 

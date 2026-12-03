@@ -832,7 +832,7 @@ c. Construct four chains that have the same mean but where two chains have three
 
 ::: {.exercise}
 **Exercise 5.8 (An undercooked bicycle counter)**
-A bicycle counter on Amsterdam's Weesperstraat records 23, 19, 25, 21, and 17 bicycles in five one-minute windows. Assume a constant rate $\lambda$, with $Y_i\mid\lambda\sim\operatorname{Pois}(\lambda)$ and a Gamma$(20,1)$ prior (shape 20, rate 1). The exact posterior is Gamma$(125,6)$.
+A bicycle counter on Amsterdam's Weesperstraat records 23, 19, 25, 21, and 17 bicycles in five one-minute windows. Assume a constant rate $\lambda$, with $Y_i\mid\lambda\sim\operatorname{Poisson}(\lambda)$ and a Gamma$(20,1)$ prior (shape 20, rate 1). The exact posterior is Gamma$(125,6)$.
 
 Write this model in Stan as `bikes_model`, using an array of observed counts in the data block, `array[n] int<lower = 0> y;`, and a positive real parameter `lambda`. Fit it with `chains = 4`, `iter = 60`, and `seed = 1953`.
 

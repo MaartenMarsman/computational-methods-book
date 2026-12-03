@@ -384,7 +384,7 @@ $$
 $N$ is the number of sampled states included in the average. Long-run averages along one chain converge to expectations under the stationary distribution.
 :::
 
-Take $h(i) = 1$ if $i$ is happy and $0$ otherwise. The theorem says that the fraction of happy days in a long diary converges to $\pi_{\text{happy}}$, which is what @fig-three-ways showed. @fig-running-average shows the convergence in progress. For three diaries of 2,000 transitions, one started in each mood, it plots the running fraction of happy days over the 2,001 days including day zero. Here the running fractions include the initial state, so they begin at 1, 0, and 0. Including one initial value does not change their limiting values, although finite-simulation estimates differ.
+Take $h(i) = 1$ if $i$ is happy and $0$ otherwise. The theorem says that the fraction of happy days in a long diary converges to $\pi_{\text{happy}}$. This agrees with @fig-three-ways, where the frequencies in 20,000 generated states were close to $\boldsymbol{\pi}$. @fig-running-average shows the convergence in progress. For three diaries of 2,000 transitions, one started in each mood, it plots the running fraction of happy days over the 2,001 days including day zero. Here the running fractions include the initial state, so they begin at 1, 0, and 0. Including one initial value does not change their limiting values, although finite-simulation estimates differ.
 
 ```{r}
 #| label: fig-running-average
@@ -602,7 +602,7 @@ The final integral is one because, with $\theta'$ fixed, $K(\theta',\theta)$ is 
 
 We now use a Markov chain as a computational tool. Its states will be candidate parameter values, rather than observed moods. We use detailed balance to preserve a target posterior approximation, then check irreducibility and aperiodicity. Keeping the state space finite lets us verify the complete transition matrix.
 
-Consider a survey asking what proportion $\pi$ of students had a sad day yesterday. You ask $n=100$ students and 14 say yes, so $Y \mid \pi \sim \text{Bin}(100, \pi)$ with $Y = 14$. For a prior, suppose you expected sad days to be fairly common, say around 40% but with real uncertainty, and chose $\pi \sim \text{Beta}(4, 6)$. The Beta-Binomial model then gives the posterior $\pi \mid Y = 14 \sim \text{Beta}(18, 92)$. The known Beta posterior provides a benchmark for the numerical calculation. This survey model is separate from the transition model for an individual's daily moods.
+Consider a survey asking what proportion $\pi$ of students had a sad day yesterday. You ask $n=100$ students and 14 say yes, so $Y \mid \pi \sim \text{Binomial}(100, \pi)$ with $Y = 14$. For a prior, suppose you expected sad days to be fairly common, say around 40% but with real uncertainty, and chose $\pi \sim \text{Beta}(4, 6)$. The Beta-Binomial model then gives the posterior $\pi \mid Y = 14 \sim \text{Beta}(18, 92)$. The known Beta posterior provides a benchmark for the numerical calculation. This survey model is separate from the transition model for an individual's daily moods.
 
 Use $G=100$ grid midpoints between zero and one, as in @sec-bayes-recap. Evaluate the unnormalized posterior on the log scale. For plotting and matrix checks, also form relative weights by subtracting the maximum of the log values before exponentiating:
 
@@ -771,7 +771,7 @@ A Markov chain can describe a sequence of observations or serve as a computation
 - A **stationary distribution** satisfies $\boldsymbol\pi\mathbf P=\boldsymbol\pi$. A finite irreducible chain has a unique stationary distribution. With aperiodicity as well, state distributions approach it from any start.
 - The finite-state **ergodic theorem** establishes convergence of time averages under irreducibility, even for periodic chains. It does not by itself quantify error in a finite simulation.
 - **Detailed balance** equates the target-weighted flows for each pair of states and implies stationarity. It implies neither irreducibility nor aperiodicity. Those require separate checks.
-- A **transition kernel** specifies a next-state distribution. When that distribution has a density, sums in the finite-state balance equations become integrals. A rule that can repeat the current value also requires a point mass.
+- A **transition kernel** specifies a next-state distribution. When that distribution has a density, sums in the finite-state balance equations become integrals.
 - The grid construction preserves its normalized target using only relative weights. Its output approximates continuous posterior summaries with both discretization and simulation error.
 
 ## Quiz answers

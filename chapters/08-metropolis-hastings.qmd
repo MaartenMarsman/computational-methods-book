@@ -1,4 +1,4 @@
-# The Metropolis–Hastings algorithm {#sec-metropolis-hastings}
+# The Metropolis–Hastings Algorithm {#sec-metropolis-hastings}
 
 ```{r}
 #| include: false
@@ -31,7 +31,7 @@ library(posterior)
 
 ### A proposal for a positive parameter
 
-Let's return to the sleep survey of @sec-metropolis and, to keep the problem one-dimensional, flip the roles of the two parameters. We treat the mean as known, $\mu = 6.6$ hours, close to the sample mean, and estimate the standard deviation $\sigma$. We give $\sigma$ an $\text{Exponential}(1)$ prior, which expresses an expected spread of about an hour while allowing smaller and larger values. The log posterior is the log likelihood plus the log prior, with an additional line that returns $-\infty$ when $\sigma$ is not positive, so that such proposals are rejected instead of causing an error in `dnorm()`, which requires a positive standard deviation.
+Let's return to the sleep survey of @sec-metropolis and, to keep the problem one-dimensional, flip the roles of the two parameters. We treat the mean as known, $\mu = 6.6$ hours, close to the sample mean, and estimate the standard deviation $\sigma$. We give $\sigma$ an $\text{Exponential}(1)$ prior, which expresses an expected spread of about an hour while allowing smaller and larger values. The log posterior is the log likelihood plus the log prior, with an additional line that returns $-\infty$ when $\sigma$ is not positive. Such proposals are then rejected, and `dnorm()`, which returns `NaN` for a negative standard deviation, is never called with one.
 
 ```{r}
 sleep_hours <- c(6.5, 7.2, 5.8, 6.9, 7.5, 6.1, 5.5, 7.0, 6.4, 8.1,
@@ -134,7 +134,7 @@ posterior_sigma <- tibble(sigma = seq(0.2, 2, length.out = 1000), density = f_si
 ```{r}
 #| label: fig-lognormal-wrong
 #| echo: false
-#| fig-cap: "A log-Normal proposal with the uncorrected Metropolis rule, for the standard deviation of sleep hours. The histogram of 100,000 draws after 500 warm-up iterations is slightly shifted toward smaller values relative to the posterior density (purple curve)."
+#| fig-cap: "A log-Normal proposal with the uncorrected Metropolis rule, for the standard deviation of sleep hours. The histogram of the 99,500 draws after the first 500 iterations is slightly shifted toward smaller values relative to the posterior density (purple curve)."
 #| fig-height: 3
 draws_wrong |>
   filter(iteration > 500) |>
@@ -349,7 +349,7 @@ fit_sigma$accept_rate
 ```{r}
 #| label: fig-mh-sigma
 #| echo: false
-#| fig-cap: "Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the chain. Right: histogram of the draws after 500 warm-up iterations, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density."
+#| fig-cap: "Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the chain. Right: histogram of the draws after 500 burn-in iterations, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density."
 #| fig-height: 3
 p_trace <- ggplot(fit_sigma$draws, aes(iteration, theta)) +
   geom_line(color = "#552E6B", linewidth = 0.3) +
@@ -417,7 +417,7 @@ where $f_{\text{Cauchy}}(\mu)$ is the Cauchy$(7\text{, }0.5)$ density evaluated 
 ```{r}
 #| label: fig-independence-weights
 #| echo: false
-#| fig-cap: "The weight function $w(\\mu) = f(\\mu)/q(\\mu)$ of the independence sampler for the Cauchy-prior posterior with the Normal–Normal posterior as proposal, scaled to equal one at the posterior mean (purple). The gray curve is the rescaled proposal density. The weight varies relatively little where the proposal places most of its probability but increases in the tails."
+#| fig-cap: "The weight function $w(\\mu) = f(\\mu)/q(\\mu)$ of the independence sampler for the Cauchy-prior posterior with the Normal–Normal posterior as proposal, scaled to equal one at the mean of the proposal (purple). The gray curve is the rescaled proposal density. The weight varies relatively little where the proposal places most of its probability but increases in the tails."
 #| fig-height: 3
 weights <- tibble(mu = seq(5.8, 7.6, length.out = 400)) |>
   mutate(log_w = map_dbl(mu, log_posterior_cauchy) - dnorm(mu, mu_n, tau_n, log = TRUE),
@@ -477,7 +477,7 @@ This chapter removed the one restriction that the samplers of @sec-metropolis an
 
 - A Normal step on $\log \sigma$ multiplies $\sigma$ by a random positive factor. The density of the proposed value on the $\sigma$ scale follows from the change-of-variables formula with the **Jacobian**, which gives a log-Normal density that is asymmetric, with the ratio $q(\sigma \mid \sigma^\star) / q(\sigma^\star \mid \sigma) = \sigma^\star / \sigma$.
 - An asymmetric proposal used with the Metropolis rule produces a chain with the **wrong stationary distribution**, because moves in the favored direction are accepted as if they were not favored. With the log-Normal proposal for a standard deviation, the uncorrected chain drifts toward small values. The chain is still a valid Markov chain, so $\widehat{R}$ and the effective sample size cannot reveal the error.
-- **Metropolis–Hastings** repairs this with the **Hastings correction** $q(\theta^{(t)} \mid \theta^\star) / q(\theta^\star \mid \theta^{(t)})$ in the acceptance ratio. Substituting the corrected acceptance probability into the detailed-balance equation gives an expression that is symmetric in the two states, so detailed balance holds for any proposal that can reach every part of the target. For a symmetric proposal the correction is one.
+- **Metropolis–Hastings** repairs this with the **Hastings correction** $q(\theta^{(t)} \mid \theta^\star) / q(\theta^\star \mid \theta^{(t)})$ in the acceptance ratio. Substituting the corrected acceptance probability into the detailed-balance equation gives an expression that is symmetric in the two states, so detailed balance holds for any proposal. For the chain to converge to the target, the proposal must also be able to reach every part of it. For a symmetric proposal the correction is one.
 - The **independence sampler** draws every candidate from a fixed proposal $q$, and its acceptance ratio is the ratio of the weights $w = f / q$ at the candidate and the current state. A proposal close to the posterior gives nearly independent draws. With the Normal–Normal posterior as proposal for the Normal–Cauchy posterior, the sampler accepts nearly every candidate and beats the tuned random walk several times over.
 - For an independence sampler a **high acceptance rate is good**, because it measures how well $q$ agrees with $f$, not how small the steps are. Every accepted candidate is a draw from a distribution close to the posterior that does not depend on the previous state.
 

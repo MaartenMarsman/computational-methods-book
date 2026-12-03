@@ -617,7 +617,7 @@ bind_rows(mutate(fit_frozen$step_sizes, strategy = "adapt, then freeze"),
   labs(x = "Iteration", y = "Step size c")
 ```
 
-@fig-freeze shows the two trajectories after the first two hundred iterations. The frozen chain's step size is constant after iteration $5{,}000$. The continued chain's step size keeps changing, but by iteration $5{,}000$ the learning rate is $5000^{-0.7} \approx 0.003$, so even a rejection changes the step size by only about a tenth of a percent. The two trajectories are therefore difficult to distinguish on the scale of the posterior.
+@fig-freeze shows the two trajectories after the first two hundred iterations. The frozen chain's step size is constant after iteration $5{,}000$. The continued chain's step size keeps changing, but by iteration $5{,}000$ the learning rate is $5000^{-0.7} \approx 0.003$, so one update changes the step size by at most $0.15$ percent. The two trajectories are therefore difficult to distinguish on the scale of the posterior.
 
 We can compare the posterior mean, standard deviation, and effective sample size from the second half of each run with the known posterior distribution.
 
