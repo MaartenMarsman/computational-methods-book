@@ -13,36 +13,53 @@ tools/release.sh turns the block into the entry for the new version.
 
 <!-- dev-start -->
 ::: {.content-visible when-meta="dev-build"}
-## In preparation {.unnumbered}
+## Version 0.2, in preparation {.unnumbered}
 
-What the next release will contain: everything in version 0.1.2 plus the changes below.
+The next release will contain everything in version 0.1.2 and the changes below.
 
 Changes since version 0.1.2:
 
-- Nothing yet.
+- 3 December 2026. The old Chapter 1, Probability and Simulation, is now two chapters. Chapter 1, Probability, treats random variables, joint, marginal and conditional distributions, and transformations of random variables. All ten of its exercises are new. Chapter 2, Simulation, has new parts on transforming draws, on functions of several draws, and on draws from a joint distribution. What version 0.1.2 called forward simulation is now composition sampling followed by retaining the matching draws. The section "When independent draws are not enough" is no longer in the chapter.
+- 3 December 2026. The split moves every later chapter up by one. Bayesian Inference, Revisited is now Chapter 3, Markov Chains is 4, Diagnosing Markov Chains is 5, The Metropolis Algorithm is 6, Adaptive Metropolis is 7, and The Metropolis–Hastings algorithm is 8. Sections, figures and exercises moved with them, so Exercise 5.4 of version 0.1.2 is now Exercise 6.4.
+- 3 December 2026. Chapter 9, Gibbs Sampling, is new. It derives full conditionals, builds Gibbs samplers for a bivariate Normal distribution, the Normal model, linear regression, a multilevel model and the ex-Gaussian model of response times, and shows what to do when a Gibbs sampler mixes poorly. The chapters still in preparation are now Metropolis-within-Gibbs (10), Bayesian Variable Selection (11), Bayesian Model Averaging (12) and Hamiltonian Monte Carlo (13).
+- 3 December 2026. The exercises of the old Chapter 1 are in Chapter 2 under new numbers. Exercises 1.1 to 1.4 are now 2.1 to 2.4, Exercise 1.5 is 2.6, Exercises 1.6 to 1.8 are 2.7 to 2.9, and Exercise 1.9 is 2.12. Exercises 2.5, 2.10 and 2.11 are new.
+- 3 December 2026. The code now sets the seed 1953 where it set 84735, so most simulated numbers in the text, the tables and the figures differ slightly from version 0.1.2. Exercise 5.8 asks for `seed = 1953` as well.
+- 3 December 2026. The chapters no longer print code that only draws a figure. Code that the text discusses, or that you are meant to run, is still printed.
+- 3 December 2026. Chapters 3 to 8 now refer to the sections of Chapters 1 and 2 on which they build, and Chapter 3 writes the log-odds as $\psi$ where it wrote $z$. The wording of all chapters and appendices was edited.
+- 3 December 2026. The exercises below were in version 0.1.2 and have changed. If you answered one of them in its old wording, read it again before you compare with the solutions.
+    - Exercise 2.4 (was 1.4) is now titled "Retaining matching draws as rejection sampling" and speaks of composition sampling where it spoke of forward simulation. The task is the same.
+    - Exercise 2.7 (was 1.6), part a, now says how to scale the histogram when the plot shows only the draws between $-10$ and $10$.
+    - Exercise 2.8 (was 1.7) has new numbers. The stop-signal delay is 300 ms where it was 250 ms, and the mean of the stop duration changes from 179 ms to 279 ms where it changed from 200 ms to 300 ms.
+    - Exercise 2.9 (was 1.8) has a new target, the kernel of the $\text{Beta}(23, 9)$ posterior, and the proposals of part c are now $\text{Beta}(19, 7)$ and $\text{Beta}(29, 5)$.
+    - Exercise 2.12 (was 1.9) now gives the formula for the marginal probability of the data, where it referred to the function `f_y()` of the chapter.
+    - Exercise 6.4 (was 5.4) has the acceptance rates 0.01, 0.99, and 0.45, where it had 0.02, 0.98, and 0.45. No Normal target gives the three old rates at step sizes 100, 0.01, and 1.
+    - Exercise 6.6 (was 5.6) is titled "Burn-in" where it was titled "Warm-up", because the sampler in it does not adapt. Its text is unchanged.
+    - Exercise 7.3 (was 6.3), part b, now asks how many consecutive rejections it takes at least. Part c no longer says that both chains report an acceptance rate of 0.44. It now asks under which of your two explanations they could.
+    - Exercise 7.4 (was 6.4) has an acceptance rate of 0.95 after the freeze, where it had 0.05, because a step-size trajectory that is still climbing belongs to steps that are too small.
+    - Exercise 8.7 (was 7.7), part c, now starts by returning to the scale of $\pi$. It used to ask why the prior does so much worse as a proposal than in Exercise 7.4, but the two acceptance rates are about the same. It now asks why the prior is a poor proposal although the data are close to its center.
 :::
 <!-- dev-end -->
 
 ## Version 0.1.2 (27 November 2026) {.unnumbered}
 
-Released 27 November 2026. Every changed line since version 0.1.1: [compare on GitHub](https://github.com/MaartenMarsman/computational-methods-book/compare/v0.1.1...v0.1.2).
+Released 27 November 2026. You can [compare every changed line since version 0.1.1 on GitHub](https://github.com/MaartenMarsman/computational-methods-book/compare/v0.1.1...v0.1.2).
 
 Changes since version 0.1.1:
 
-- 27 November 2026. Chapter 5, The Metropolis Algorithm, revised after student feedback. There is a new figure of the transition density of a continuous chain, the section on several parameters now starts from the sleep survey, and the bivariate Normal figure marks which of the first 80 proposals were accepted. A quiz answer that no longer had a quiz was removed.
+- 27 November 2026. Chapter 5, The Metropolis Algorithm, was revised after student feedback. There is a new figure of the transition density of a continuous chain, the section on several parameters now starts from the sleep survey, and the bivariate Normal figure marks which of the first 80 proposals were accepted. A quiz answer that no longer had a quiz was removed.
 - 27 November 2026. The old Chapter 6 on Metropolis–Hastings and adaptive proposals is gone. In its place are two chapters, both online now. Chapter 6, Adaptive Metropolis, lets the sampler tune its own step size and explains the Robbins–Monro procedure behind that. Chapter 7, The Metropolis–Hastings Algorithm, drops the assumption of a symmetric proposal, with a log-Normal proposal for a standard deviation and the independence sampler as the two examples.
-- 27 November 2026. The split pushes the chapters still in preparation up by one: Gibbs sampling is now Chapter 8, variable selection 9, model averaging 10, and Hamiltonian Monte Carlo 11. Mentions of them in Chapters 2 to 5 and in the appendices were updated.
+- 27 November 2026. The split pushes the chapters still in preparation up by one. Gibbs sampling is now Chapter 8, variable selection 9, model averaging 10, and Hamiltonian Monte Carlo 11. Mentions of them in Chapters 2 to 5 and in the appendices were updated.
 
 
 ## Version 0.1.1 (20 November 2026) {.unnumbered}
 
-Released 20 November 2026. Every changed line since version 0.1: [compare on GitHub](https://github.com/MaartenMarsman/computational-methods-book/compare/v0.1...v0.1.1).
+Released 20 November 2026. You can [compare every changed line since version 0.1 on GitHub](https://github.com/MaartenMarsman/computational-methods-book/compare/v0.1...v0.1.1).
 
 Changes since version 0.1:
 
-- 30 October 2026. Welcome page: who the book is for and how it teaches, rewritten.
-- 30 October 2026. Appendices: updated setup instructions and package lists, revised notation, and a step-by-step derivation of the variance of a dependent average.
-- 30 October 2026. Chapters 4 and 5: clearer exercise instructions and stronger simulation comparisons.
+- 30 October 2026. The parts of the welcome page on who the book is for and how it teaches were rewritten.
+- 30 October 2026. The appendices have updated setup instructions and package lists, revised notation, and a step-by-step derivation of the variance of a dependent average.
+- 30 October 2026. Chapters 4 and 5 have clearer exercise instructions and stronger simulation comparisons.
 - 20 November 2026. Chapter 5 has been substantially revised to develop the Metropolis algorithm step by step: constructing and implementing the sampler, explaining why it works, and showing why a valid sampler can still explore poorly. The revised step-size section connects acceptance rates to effective sample size and explains how to use them when tuning the sampler.
 
 

@@ -14,7 +14,7 @@ to_draws <- function(M, name = "theta") {
 ```
 
 
-These notes expand on the diagnostics in @sec-diagnostics and derive the acceptance rule used in @sec-metropolis and @sec-metropolis-hastings. Exercise 4.7 uses the R-hat functions in @sec-rhat-calculations.
+These notes expand on the diagnostics in @sec-diagnostics and derive the acceptance rule used in @sec-metropolis and @sec-metropolis-hastings. Exercise 5.7 uses the R-hat functions in @sec-rhat-calculations.
 
 ## The variance of a dependent average {#sec-mcmc-variance}
 
@@ -59,7 +59,7 @@ $$
 +2\sum_{1\leq t<s\leq N}
 \operatorname{Cov}(\theta^{(t)},\theta^{(s)})\right].
 $$
-The second sum includes every distinct pair once. Group the pairs by their separation. At lag one there are $N-1$ pairs; at lag two there are $N-2$; at lag $k$ there are $N-k$. Every pair in that last group has covariance $\sigma^2\rho_k$. Therefore
+The second sum includes every distinct pair once. Group the pairs by their separation. At lag one there are $N-1$ pairs, at lag two there are $N-2$, and at lag $k$ there are $N-k$. Every pair in that last group has covariance $\sigma^2\rho_k$. Therefore
 $$
 \operatorname{Var}(\bar\theta)
 =\frac1{N^2}\left[N\sigma^2
@@ -124,7 +124,7 @@ rbind(
 )
 ```
 
-Within each row, the hand and package calculations match because they implement the same formula. The split and unsplit results can also look nearly identical after rounding when both halves explore similar values. `rhat_basic()` splits by default; `split = FALSE` disables that step.
+Within each row, the hand and package calculations match because they implement the same formula. The split and unsplit results can also look nearly identical after rounding when both halves explore similar values. `rhat_basic()` splits by default, and `split = FALSE` disables that step.
 
 ## Rank normalization and folding {#sec-rank-folding}
 
@@ -146,7 +146,7 @@ After splitting the chains, we rank all their retained values together. Ties rec
 $$
 z=\Phi^{-1}\!\left(\frac{r-3/8}{S+1/4}\right).
 $$
-The expression inside $\Phi^{-1}$ turns a rank into a probability between zero and one; $\Phi^{-1}$ gives the corresponding standard Normal quantile. For the four-value example, the scores are approximately $(-1.05,-0.30,0.30,1.05)$. We calculate basic R-hat on the scores. This makes the comparison less sensitive to extreme values, including those from distributions with very long tails. Bulk ESS uses this same transformation of the split chains before estimating ESS. Tail ESS instead computes ESS for indicators of falling below the pooled 5% quantile and below the pooled 95% quantile, and reports the smaller value.
+The expression inside $\Phi^{-1}$ turns a rank into a probability between zero and one, and $\Phi^{-1}$ gives the corresponding standard Normal quantile. For the four-value example, the scores are approximately $(-1.05,-0.30,0.30,1.05)$. We calculate basic R-hat on the scores. This makes the comparison less sensitive to extreme values, including those from distributions with very long tails. Bulk ESS uses this same transformation of the split chains before estimating ESS. Tail ESS instead computes ESS for indicators of falling below the pooled 5% quantile and below the pooled 95% quantile, and reports the smaller value.
 
 **Folding** checks spread more directly. Replace each original value by its distance from the pooled median. In the four-value example the median is zero, so $(-3,-1,1,3)$ becomes $(3,1,1,3)$. The sign disappears and distance from the center remains. Wider chains now tend to have larger values than narrower chains. We split and rank-normalize these distances, then calculate R-hat again.
 
@@ -215,7 +215,7 @@ $$
 $$
 The target assigns a higher density to $a$, but the smaller acceptance probability from $a$ to $b$ compensates for that difference.
 
-There are other balanced choices. For example, $\alpha_{\mathrm{fwd}}=0.25$ and $\alpha_{\mathrm{rev}}=0.5$ also satisfy @eq-acceptance-directions, since $0.25=0.5\times0.5$. Both sides of the balance equation then equal 0.015. Both directions would produce more rejections. The Metropolis choice makes both acceptance probabilities as large as possible while preserving their required relationship; detailed balance alone does not specify a unique rule.
+There are other balanced choices. For example, $\alpha_{\mathrm{fwd}}=0.25$ and $\alpha_{\mathrm{rev}}=0.5$ also satisfy @eq-acceptance-directions, since $0.25=0.5\times0.5$. Both sides of the balance equation then equal 0.015. Both directions would produce more rejections. The Metropolis choice makes both acceptance probabilities as large as possible while preserving their required relationship. Detailed balance alone does not specify a unique rule.
 
 ### Allowing asymmetric proposals
 

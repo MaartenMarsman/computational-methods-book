@@ -14,7 +14,7 @@ Bringing the two courses together required a text that connected introductory Ba
 
 ## Who this book is for {.unnumbered}
 
-This book is for students and researchers who want to understand how stochastic simulation supports Bayesian analysis. The examples draw primarily on psychology, but the methods apply across disciplines. You should be familiar with elementary probability and statistics, including means, variances, and probability distributions, and be comfortable writing basic R code using vectors, functions, and loops. Familiarity with Bayesian inference is helpful; the opening chapters introduce the probability and Bayesian concepts used throughout the book.
+This book is for students and researchers who want to understand how stochastic simulation supports Bayesian analysis. The examples draw primarily on psychology, but the methods apply across disciplines. You should be familiar with elementary probability and statistics, including means, variances, and probability distributions, and be comfortable writing basic R code using vectors, functions, and loops. Familiarity with Bayesian inference is helpful. The opening chapters introduce the probability and Bayesian concepts used throughout the book.
 
 By working through the text and code, you will learn to
 
@@ -29,15 +29,15 @@ By working through the text and code, you will learn to
 
 The book has five parts. Each builds on the concepts and methods introduced earlier.
 
-**Foundations.** @sec-simulation introduces Monte Carlo integration, explains its accuracy, and develops methods for generating random draws. @sec-bayes-recap connects these ideas to Bayesian inference, including posterior summaries, marginal likelihoods, and Bayes factors. These chapters also explain why obtaining useful draws and evaluating integrals become more demanding as models grow.
+**Foundations.** @sec-probability reviews probability distributions, the relations between joint, marginal, and conditional distributions, and transformations of random variables. @sec-simulation introduces Monte Carlo integration, explains its accuracy, and develops methods for generating random draws. @sec-bayes-recap connects these ideas to Bayesian inference, including posterior summaries, marginal likelihoods, and Bayes factors. These chapters also explain why obtaining useful draws and evaluating integrals become more demanding as models grow.
 
 **Markov Chains.** @sec-markov-chains develops the properties of Markov chains and explains how their transitions can be constructed to preserve a chosen stationary distribution. @sec-diagnostics uses simulations from Stan to introduce practical checks of chain behavior and estimates of Monte Carlo accuracy.
 
-**Sampling Algorithms.** @sec-metropolis develops the Metropolis algorithm using ratios of posterior densities. @sec-adaptive-metropolis turns it into a procedure that tunes its own step size, by way of the Robbins–Monro procedure. @sec-metropolis-hastings generalizes the proposal distribution and introduces the independence sampler. Chapter 8 (Gibbs Sampling and Metropolis-within-Gibbs) introduces updates from conditional distributions and combines them with Metropolis steps when direct conditional sampling is unavailable. The code makes the connection between each algorithm's mathematical definition and its implementation explicit.
+**Sampling Algorithms.** @sec-metropolis develops the Metropolis algorithm using ratios of posterior densities. @sec-adaptive-metropolis turns it into a procedure that tunes its own step size, by way of the Robbins–Monro procedure. @sec-metropolis-hastings generalizes the proposal distribution and introduces the independence sampler. @sec-gibbs introduces updates from conditional distributions. Chapter 10 (Metropolis-within-Gibbs) combines them with Metropolis steps when direct conditional sampling is unavailable, which gives a sampler that needs only the log posterior density. The code makes the connection between each algorithm's mathematical definition and its implementation explicit.
 
-**Model Uncertainty.** Chapter 9 (Bayesian Variable Selection) treats the inclusion of predictors as an unknown part of a regression model. Chapter 10 (Bayesian Model Averaging) uses posterior model probabilities to combine estimates and predictions across models, accounting for uncertainty about model choice.
+**Model Uncertainty.** Chapter 11 (Bayesian Variable Selection) treats the inclusion of predictors as an unknown part of a regression model. Chapter 12 (Bayesian Model Averaging) uses posterior model probabilities to combine estimates and predictions across models, accounting for uncertainty about model choice.
 
-**Going Further.** Chapter 11 (Hamiltonian Monte Carlo) introduces Hamiltonian Monte Carlo, the family of methods underlying Stan's sampling algorithms. This chapter is optional; the earlier chapters can be studied independently of it.
+**Going Further.** Chapter 13 (Hamiltonian Monte Carlo) introduces Hamiltonian Monte Carlo, the family of methods underlying Stan's sampling algorithms. This chapter is optional, and the earlier chapters can be studied independently of it.
 
 ## How to read this book {.unnumbered}
 
@@ -63,7 +63,7 @@ The examples use R. The `tidyverse` supports data manipulation and plotting, `rs
 
 We acknowledge the influence of *Bayes Rules!* by Alicia Johnson, Miles Ott, and Mine Dogucu, and *MCMC from Scratch* by Masanori Hanada and So Matsuura. Their approaches to teaching Bayesian modeling and simulation helped shape this book, and we highly recommend both texts for further study [@johnson2022bayes; @hanada2022mcmc].
 
-This book was co-written with Anthropic's Claude Fable and OpenAI's ChatGPT models Sol and Astra, which helped develop and refine the explanations, examples, and code.
+**Generative AI.** Anthropic models (Claude Fable 5.1 and 5.2) and OpenAI models (GPT-5.6 Sol, GPT-6 Astra, GPT-6.1 Sol, and GPT-6.2 Astra) were used to aid drafting, editing, proofreading, and code generation. The authors take full responsibility for the book.
 
 ## License {.unnumbered}
 

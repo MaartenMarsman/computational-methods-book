@@ -5,7 +5,7 @@ suppressPackageStartupMessages({
   library(tidyverse)
 })
 
-set.seed(84735)  # the Bayes Rules! seed, as a nod
+set.seed(1953)  # the book's seed: the year of Metropolis et al. (1953)
 
 # A shared ggplot theme so figures look the same across chapters.
 theme_book <- function(base_size = 11) {

@@ -1,0 +1,1412 @@
+# Gibbs Sampling {#sec-gibbs}
+
+```{r}
+#| include: false
+source("R/_common.R")
+```
+
+<!-- SOURCES: Hanada & Matsuura §5.2 (heat bath), §5.4 (combining algorithms), §6.2 (Ising model); CM2 Lecture 4 (bivariate Normal Gibbs, Ising model); CM2 Lecture 7 (Normal mean/variance model, linear regression by Gibbs on the diabetes data, comparison with Stan); Casella & George (1992); Geman & Geman (1984). Split on 2 December 2026: Metropolis-within-Gibbs and the comparison of full-vector with component-wise updates moved to the new Chapter 10; the Ising section became Exercises 9.5 and 9.7; the section on what a Gibbs step needs and the subsection on marginalizing are new (the example of order-constrained means in that section was removed on 3 December 2026; the truncated Normal distribution is now explained at the ex-Gaussian sampler). Added on 3 December 2026: conditional conjugacy; the section on unknowns other than model parameters (multilevel model on the spotify data of Bayes Rules! Ch. 16; data augmentation for the ex-Gaussian model, Tanner & Wong 1987, with the data of Matzke, Curley, Gong & Heathcote 2019); the subsection on the fraction of missing information (Liu, Wong & Kong 1994); Exercises 9.6, 9.7 (Albert & Chib 1993), and 9.9 (Rubin 1976). -->
+
+In @sec-metropolis, we saw that random-walk Metropolis becomes less efficient as the number of parameters grows, because the steps must become smaller to maintain a reasonable acceptance rate when all parameters are updated at once. The **Gibbs sampler** [@geman1984stochastic; @casella1992explaining] breaks the problem of sampling from a distribution of many variables into a sequence of simpler problems, each involving just one variable. At each step, one variable is updated while the others are held fixed. When we can draw directly from its distribution given all the others, there is no proposal, no acceptance step, and no step size to tune.
+
+The Gibbs sampler also treats every unknown quantity in a model in the same way. A regression coefficient, a random effect for a participant, a latent variable introduced to simplify the model, or a missing observation can all be drawn from their distribution given everything else. In this chapter, we derive these **full-conditional distributions** for several models and use them to construct Gibbs samplers. We also examine what makes direct sampling possible. Chapter 10 (Metropolis-within-Gibbs) treats the case in which it is not.
+
+In this chapter, we use the following packages:
+
+```{r}
+library(tidyverse)
+library(posterior)
+library(rstan)
+rstan_options(auto_write = TRUE)  # reuse compiled Stan models
+```
+
+::: {.bookbox title="Goals"}
+- Define full conditional distributions and implement the Gibbs sampler.
+- Show that a Gibbs update is a Metropolis–Hastings update that is always accepted.
+- Derive the full conditionals of the Normal model with unknown mean and variance and of linear regression, and check a hand-written sampler against Stan.
+- Recognize a conditionally conjugate prior, and explain why a model that is not conjugate can have conditionally conjugate priors.
+- State what a Gibbs step needs, and draw from a truncated Normal distribution with the inverse CDF.
+- Build a Gibbs sampler for a multilevel model, and use data augmentation to build one for the ex-Gaussian model.
+- Recognize when Gibbs mixes poorly, explain what blocking, marginalizing, and reparameterizing do about it, and relate the autocorrelation of a sampler with data augmentation to the fraction of missing information.
+:::
+
+## Full conditionals and the Gibbs sampler
+
+Suppose the target is a joint density $f(\theta_1, \ldots, \theta_d)$, in our case a posterior $f(\boldsymbol{\theta} \mid y)$ with $d$ parameters. Write $\boldsymbol{\theta}_{-j}$ for the vector of all parameters except $\theta_j$. The **full conditional** of $\theta_j$ is its distribution given all the other parameters,
+$$
+f(\theta_j \mid \boldsymbol{\theta}_{-j}) = \frac{f(\theta_1, \ldots, \theta_d)}{f(\boldsymbol{\theta}_{-j})} \propto f(\theta_1, \ldots, \theta_d).
+$$
+As a function of $\theta_j$ alone, the full conditional is proportional to the joint density, because the denominator does not depend on $\theta_j$. To find the full conditional, we therefore write down the joint density, discard every factor that does not contain $\theta_j$, and examine what remains. Often, the result is the kernel of a familiar distribution that we can sample from directly.
+
+The Gibbs sampler uses these full conditionals to generate a Markov chain. In @sec-joint-draws, we generated pairs by composition, drawing the first variable from its marginal distribution and the second from its conditional distribution given the first. For a posterior with several parameters, we usually cannot draw directly from a marginal distribution because obtaining it requires integrating out the other parameters. The Gibbs sampler instead cycles through the $d$ parameters, drawing each from its full conditional given the *most recent* values of the others. Unlike composition sampling, this does not produce independent draws from the target. The successive states form a Markov chain, and we show in the next section that the target is its stationary distribution.
+
+::: {.bookbox title="The Gibbs sampler"}
+Given a target density $f(\theta_1, \ldots, \theta_d)$ whose full conditional distributions we can draw from, and a starting value $\boldsymbol{\theta}^{(0)} = (\theta_1^{(0)}, \ldots, \theta_d^{(0)})$:
+
+1. **Update $\theta_1$.** Draw $\theta_1^{(t+1)} \sim f(\theta_1 \mid \theta_2^{(t)}, \theta_3^{(t)}, \ldots, \theta_d^{(t)})$.
+2. **Update $\theta_2$.** Draw $\theta_2^{(t+1)} \sim f(\theta_2 \mid \theta_1^{(t+1)}, \theta_3^{(t)}, \ldots, \theta_d^{(t)})$.
+3. **Update the remaining parameters.** For $j = 3, \ldots, d$ in turn, draw $\theta_j^{(t+1)} \sim f(\theta_j \mid \theta_1^{(t+1)}, \ldots, \theta_{j-1}^{(t+1)}, \theta_{j+1}^{(t)}, \ldots, \theta_d^{(t)})$.
+
+Repeat for $t = 0, 1, 2, \ldots$. After $T$ iterations, the recorded states are $\boldsymbol{\theta}^{(1)},\ldots,\boldsymbol{\theta}^{(T)}$. Every draw becomes part of the new state. There is no proposal and no acceptance step.
+:::
+
+Each new value is used immediately. When we draw $\theta_2$, we condition on the value of $\theta_1$ drawn a moment ago, not its value from the previous iteration. Drawing every parameter conditional on the *previous* state instead gives a different algorithm, which generally does not have the intended joint distribution as its stationary distribution. Exercise 9.2 asks you to work out why.
+
+### A bivariate Normal
+
+The bivariate Normal is a natural first example because its full conditionals are Normal distributions that we can derive directly. Let $(\theta_1, \theta_2)$ have a bivariate Normal distribution with means zero, variances one, and correlation $\rho$. In @sec-change-of-variables, we constructed this pair from two independent Normal variables and obtained the conditional distribution of the second variable given the first. Here, we derive both conditional distributions from the joint density, using steps that also apply to other models. Up to a constant, the joint density is
+$$
+f(\theta_1, \theta_2) \propto \exp\!\left\{ -\frac{1}{2(1-\rho^2)} \left( \theta_1^2 - 2\rho\,\theta_1\theta_2 + \theta_2^2 \right) \right\}.
+$$
+To find the full conditional of $\theta_1$, we treat $\theta_2$ as fixed. The term $\theta_2^2$ is then constant and can be dropped, leaving
+$$
+f(\theta_1 \mid \theta_2) \propto \exp\!\left\{ -\frac{1}{2(1-\rho^2)} \left( \theta_1^2 - 2\rho\,\theta_2\,\theta_1 \right) \right\}
+= \exp\!\left\{ -\frac{(\theta_1 - \rho\theta_2)^2}{2(1-\rho^2)} \right\} \times \text{constant},
+$$
+where the second equality follows by completing the square: $\theta_1^2 - 2\rho\theta_2\theta_1 = (\theta_1 - \rho\theta_2)^2 - \rho^2\theta_2^2$. The last term does not involve $\theta_1$ and is absorbed into the constant. We recognize the kernel of a Normal density, so
+$$
+\theta_1 \mid \theta_2 \sim \text{N}\!\left(\rho\theta_2,\; 1 - \rho^2\right), \qquad
+\theta_2 \mid \theta_1 \sim \text{N}\!\left(\rho\theta_1,\; 1 - \rho^2\right),
+$$
+where the second conditional follows by symmetry. The same three steps apply to other models: drop terms that do not involve the parameter, complete the square, and recognize the kernel.
+
+We can now implement the Gibbs sampler for the bivariate Normal target distribution. Because we draw directly from the full conditionals, we do not need to evaluate the target density or supply a `log_target` argument. Instead, the function takes the parameters of the full conditionals, here the correlation. It returns the same kind of list as `metropolis()`, with `accept_rate` set to `NULL` because there is nothing to accept or reject.
+
+```{r}
+gibbs_bvn <- function(init, n_iter, rho) {
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = 2)
+  current <- init
+  cond_sd <- sqrt(1 - rho^2)
+
+  for (t in seq_len(n_iter)) {
+    current[1] <- rnorm(1, mean = rho * current[2], sd = cond_sd)   # 1. update theta_1
+    current[2] <- rnorm(1, mean = rho * current[1], sd = cond_sd)   # 2. update theta_2
+    draws[t, ] <- current                                           # record
+  }
+
+  colnames(draws) <- c("theta_1", "theta_2")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+```
+
+The sampler consists of these two updates, and the second uses the value produced by the first. Let's run it with $\rho = 0.9$, the target we used for `metropolis()` in @sec-metropolis-multivariate, starting far from the center of the distribution.
+
+```{r}
+set.seed(1953)
+fit_bvn <- gibbs_bvn(init = c(-3, 3), n_iter = 10000, rho = 0.9)
+fit_bvn$draws |>
+  filter(iteration > 100) |>
+  summarize(mean_1 = mean(theta_1), mean_2 = mean(theta_2),
+            sd_1 = sd(theta_1), sd_2 = sd(theta_2), cor = cor(theta_1, theta_2))
+```
+
+The means and standard deviations are close to their target values of zero and one, and the correlation is close to 0.9. @fig-gibbs-zigzag shows how the chain moves. Each iteration consists of a horizontal move, updating $\theta_1$ with $\theta_2$ fixed, followed by a vertical move, updating $\theta_2$ with the new $\theta_1$ fixed. The resulting path is a staircase with steps parallel to the axes.
+
+```{r}
+#| label: fig-gibbs-zigzag
+#| out-width: "60%"
+#| fig-cap: "The first 40 iterations of the Gibbs sampler on a bivariate Normal target with correlation 0.9, starting from $(-3, 3)$. Each iteration is a horizontal step (new $\\theta_1$) followed by a vertical step (new $\\theta_2$). The gray ellipse contains 95% of the target."
+#| fig-height: 3.5
+#| echo: false
+zigzag <- fit_bvn$draws |>
+  filter(iteration <= 40) |>
+  mutate(prev_2 = lag(theta_2, default = 3))
+path <- bind_rows(
+  tibble(step = 0, theta_1 = -3, theta_2 = 3),
+  zigzag |> transmute(step = iteration - 0.5, theta_1, theta_2 = prev_2),
+  zigzag |> transmute(step = iteration, theta_1, theta_2)
+) |> arrange(step)
+
+ellipse <- tibble(angle = seq(0, 2 * pi, length.out = 200)) |>
+  mutate(u = sqrt(qchisq(0.95, 2)) * cos(angle),
+         v = sqrt(qchisq(0.95, 2)) * sin(angle),
+         theta_1 = sqrt((1 + 0.9) / 2) * u - sqrt((1 - 0.9) / 2) * v,
+         theta_2 = sqrt((1 + 0.9) / 2) * u + sqrt((1 - 0.9) / 2) * v)
+
+ggplot(path, aes(theta_1, theta_2)) +
+  geom_path(data = ellipse, color = "gray70") +
+  geom_path(color = "#552E6B", linewidth = 0.4) +
+  geom_point(data = filter(path, step == round(step)), color = "#552E6B", size = 1) +
+  geom_point(data = filter(path, step == 0), color = "black", size = 2) +
+  coord_equal() +
+  labs(x = expression(theta[1]), y = expression(theta[2]))
+```
+
+Consider the first few steps. Starting from $(-3, 3)$, the first update draws $\theta_1$ from $\text{N}(0.9 \times 3, 0.19)$, whose mean is $2.7$. This moves the chain toward the region of high density conditional on $\theta_2=3$. Subsequent updates move it along the diagonal ridge toward the center. Because each update changes only one coordinate, the chain cannot move directly along this ridge. The resulting dependence between successive states becomes stronger as the correlation increases. We return to this issue in @sec-gibbs-mixing.
+
+::: {.quiz title="Quiz yourself!"}
+A Gibbs sampler for the bivariate Normal with $\rho = 0.9$ is at $(\theta_1, \theta_2) = (1, 2)$. Write down the distribution from which the next $\theta_1$ is drawn. If that draw turns out to be $1.5$, from which distribution is the next $\theta_2$ drawn?
+:::
+
+## Gibbs as Metropolis–Hastings
+
+The Gibbs sampler appears different from the algorithms of the previous two chapters, because it has no proposal and no acceptance step. But a Gibbs update is a Metropolis–Hastings update with a particular proposal. This connection explains why each Gibbs update satisfies detailed balance and why the sampler has the correct stationary distribution.
+
+Recall from @sec-metropolis-hastings that the Metropolis–Hastings acceptance probability for a proposal $\boldsymbol{\theta}^\star$ drawn from $q(\boldsymbol{\theta}^\star \mid \boldsymbol{\theta})$ is
+$$
+\alpha = \min\!\left\{1, \frac{f(\boldsymbol{\theta}^\star)\, q(\boldsymbol{\theta} \mid \boldsymbol{\theta}^\star)}{f(\boldsymbol{\theta})\, q(\boldsymbol{\theta}^\star \mid \boldsymbol{\theta})}\right\}.
+$$
+For a Gibbs update of $\theta_j$, the proposal is drawn from its full conditional, while all other parameters remain unchanged. Thus, $\boldsymbol{\theta}^\star = (\theta_j^\star, \boldsymbol{\theta}_{-j})$ and $q(\boldsymbol{\theta}^\star \mid \boldsymbol{\theta}) = f(\theta_j^\star \mid \boldsymbol{\theta}_{-j})$. Writing the joint density as $f(\boldsymbol{\theta}) = f(\theta_j \mid \boldsymbol{\theta}_{-j})\, f(\boldsymbol{\theta}_{-j})$ and substituting gives
+$$
+\frac{f(\boldsymbol{\theta}^\star)\, q(\boldsymbol{\theta} \mid \boldsymbol{\theta}^\star)}{f(\boldsymbol{\theta})\, q(\boldsymbol{\theta}^\star \mid \boldsymbol{\theta})}
+= \frac{f(\theta_j^\star \mid \boldsymbol{\theta}_{-j})\, f(\boldsymbol{\theta}_{-j}) \cdot f(\theta_j \mid \boldsymbol{\theta}_{-j})}
+       {f(\theta_j \mid \boldsymbol{\theta}_{-j})\, f(\boldsymbol{\theta}_{-j}) \cdot f(\theta_j^\star \mid \boldsymbol{\theta}_{-j})}
+= 1.
+$$
+Every factor cancels, so $\alpha = 1$. The proposed value is always accepted, which is why the Gibbs sampler needs no acceptance step.
+
+::: {.bookbox title="Why Gibbs works"}
+A Gibbs update of $\theta_j$ is a Metropolis–Hastings update whose proposal is the full conditional $f(\theta_j \mid \boldsymbol{\theta}_{-j})$. Its acceptance probability is one. Each update therefore satisfies detailed balance with respect to $f$ and leaves $f$ invariant. A cycle of updates through $\theta_1, \ldots, \theta_d$ also leaves $f$ invariant. Under the usual conditions for convergence discussed in @sec-markov-chains, the Gibbs sampler converges to $f$ [@robert2004monte, Ch. 10].
+:::
+
+One iteration of the sampler is a sequence of updates, and the box claims detailed balance only for a single update. For the sequence, it claims that $f$ stays invariant, which is necessary for convergence (@sec-detailed-balance). A draw from $f$ is still a draw from $f$ after the first update, hence also after the second, and so on through the cycle. The sequence as a whole does not generally satisfy detailed balance. In @fig-gibbs-zigzag, every iteration is a horizontal step followed by a vertical step, whereas the reverse path takes the vertical step first. The chain is therefore generally not reversible. If we choose the coordinate at random in every step, the chain is reversible. Exercise 9.4 compares this **random-scan** Gibbs sampler with the fixed order.
+
+## The Normal model with unknown mean and variance
+
+Let's return to the sleep survey of @sec-metropolis, in which twenty first-year students reported how many hours they slept last night.
+
+```{r}
+sleep_hours <- c(6.5, 7.2, 5.8, 6.9, 7.5, 6.1, 5.5, 7.0, 6.4, 8.1,
+                 6.7, 5.9, 7.3, 6.2, 6.8, 7.7, 5.6, 6.3, 7.1, 6.0)
+```
+
+In @sec-metropolis, we fixed the standard deviation at one hour. Now we treat it as unknown. The model is
+$$
+Y_i \mid \mu, \sigma^2 \overset{\text{iid}}{\sim} \text{N}(\mu, \sigma^2), \qquad
+\mu \sim \text{N}(\mu_0, \tau_0^2), \qquad
+\sigma^2 \sim \text{Inverse-Gamma}(a, b),
+$$
+with $\mu_0 = 7$ and $\tau_0 = 0.5$ as before, and $a = 2$, $b = 1$ for the variance. The **Inverse-Gamma** distribution is the distribution of $1/X$ when $X \sim \text{Gamma}(a, b)$. In @sec-transforming-draws, we derived its density with the change-of-variables formula,
+$$
+f(\sigma^2) = \frac{b^a}{\Gamma(a)} (\sigma^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma^2} \right), \qquad \sigma^2 > 0,
+$$
+and generated draws from it by taking the reciprocal of Gamma draws. It is the conjugate prior for a Normal variance, just as the Gamma is the conjugate prior for a Poisson rate.
+
+The joint posterior of $(\mu, \sigma^2)$ has no standard form, but both full conditionals do. We derive them by identifying the terms involving each parameter in the joint posterior. The unnormalized posterior is
+$$
+f(\mu, \sigma^2 \mid y) \propto
+\underbrace{(\sigma^2)^{-n/2} \exp\!\left\{ -\frac{1}{2\sigma^2} \sum_{i=1}^n (y_i - \mu)^2 \right\}}_{\text{likelihood}}
+\;
+\underbrace{\exp\!\left\{ -\frac{(\mu - \mu_0)^2}{2\tau_0^2} \right\}}_{\text{prior on } \mu}
+\;
+\underbrace{(\sigma^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma^2} \right)}_{\text{prior on } \sigma^2}.
+$$
+
+**Full conditional of $\mu$.** Hold $\sigma^2$ fixed. The prior on $\sigma^2$ and the factor $(\sigma^2)^{-n/2}$ do not involve $\mu$, so we can drop them. Expanding $\sum_i (y_i - \mu)^2 = \sum_i y_i^2 - 2n\bar{y}\mu + n\mu^2$ and dropping $\sum_i y_i^2$, which also does not involve $\mu$, leaves
+$$
+f(\mu \mid \sigma^2, y) \propto \exp\!\left\{ -\frac{1}{2} \left[ \left( \frac{n}{\sigma^2} + \frac{1}{\tau_0^2} \right) \mu^2 - 2 \left( \frac{n\bar{y}}{\sigma^2} + \frac{\mu_0}{\tau_0^2} \right) \mu \right] \right\}.
+$$
+A density of the form $\exp\{-\tfrac{1}{2}(A\mu^2 - 2B\mu)\}$ is, after completing the square, the kernel of a Normal density with variance $1/A$ and mean $B/A$. Reading off $A$ and $B$ gives
+$$
+\mu \mid \sigma^2, y \sim \text{N}(\mu_n, \tau_n^2), \qquad
+\tau_n^2 = \left( \frac{1}{\tau_0^2} + \frac{n}{\sigma^2} \right)^{-1}, \qquad
+\mu_n = \tau_n^2 \left( \frac{\mu_0}{\tau_0^2} + \frac{n\bar{y}}{\sigma^2} \right).
+$$
+This is the Normal posterior of @tbl-conjugate, with the current value of $\sigma^2$ in the role of the known variance. Conditional on $\sigma^2$, our model is the Normal-Normal model.
+
+**Full conditional of $\sigma^2$.** Now hold $\mu$ fixed. The prior on $\mu$ does not involve $\sigma^2$ and can be dropped. Collecting the powers of $\sigma^2$ and the terms in the exponent gives
+$$
+f(\sigma^2 \mid \mu, y) \propto (\sigma^2)^{-(a + n/2 + 1)} \exp\!\left\{ -\frac{1}{\sigma^2} \left( b + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2 \right) \right\},
+$$
+which is the kernel of an Inverse-Gamma density:
+$$
+\sigma^2 \mid \mu, y \sim \text{Inverse-Gamma}\!\left( a + \frac{n}{2},\; b + \frac{1}{2} \sum_{i=1}^n (y_i - \mu)^2 \right).
+$$
+
+In @sec-bayes-recap, a prior was conjugate when the posterior belonged to the same family as the prior, as in the three models of @tbl-conjugate. The joint posterior of our model has no standard form. However, each full conditional belongs to the family of its corresponding prior: Normal for $\mu$ and Inverse-Gamma for $\sigma^2$. This property is called **conditional conjugacy** [@gelman2013bayesian]. It arises because, when the other parameters are held fixed, the full conditional is the posterior of a model with a single unknown. Thus, the conjugate pairs of @sec-bayes-recap provide the individual updates of a Gibbs sampler even when the joint posterior is not of a standard form.
+
+::: {.bookbox title="Deriving a full conditional"}
+1. Write down the unnormalized joint posterior: likelihood times all prior distributions.
+2. Treat every parameter except $\theta_j$ as fixed and drop every factor that does not involve $\theta_j$.
+3. Recognize the remaining kernel as that of a known distribution. For a Normal, complete the square. For a Gamma or Inverse-Gamma, match the power and the exponent.
+
+If the remaining kernel is not that of a distribution we can sample from directly, @sec-gibbs-step-needs describes other ways to obtain the draw.
+:::
+
+The sampler alternates the two draws:
+
+```{r}
+gibbs_normal <- function(init, n_iter, y, mu_0 = 7, tau_0 = 0.5, a = 2, b = 1) {
+  n <- length(y)
+  y_bar <- mean(y)
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = 2)
+  mu <- init[1]
+  sigma2 <- init[2]
+
+  for (t in seq_len(n_iter)) {
+    tau2_n <- 1 / (1 / tau_0^2 + n / sigma2)                 # 1. update mu
+    mu_n   <- tau2_n * (mu_0 / tau_0^2 + n * y_bar / sigma2)
+    mu     <- rnorm(1, mean = mu_n, sd = sqrt(tau2_n))
+
+    sigma2 <- 1 / rgamma(1, shape = a + n / 2,                # 2. update sigma2
+                         rate = b + 0.5 * sum((y - mu)^2))
+    draws[t, ] <- c(mu, sigma2)                              # record
+  }
+
+  colnames(draws) <- c("mu", "sigma2")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+
+set.seed(1953)
+fit_normal <- gibbs_normal(init = c(7, 1), n_iter = 10000, y = sleep_hours)
+```
+
+We cannot compare our draws with a simple exact expression for the joint posterior, so we compare them with draws from Stan, which we introduced in @sec-diagnostics. The Stan program below specifies the same likelihood and prior distributions, using `normal` and `inv_gamma` for the two priors.
+
+```{r}
+#| label: stan-normal
+#| cache: true
+#| cache.extra: !expr sleep_hours
+#| results: hide
+#| message: false
+stan_normal <- "
+data {
+  int<lower=0> N;
+  vector[N] y;
+}
+parameters {
+  real mu;
+  real<lower=0> sigma2;
+}
+model {
+  mu ~ normal(7, 0.5);
+  sigma2 ~ inv_gamma(2, 1);
+  y ~ normal(mu, sqrt(sigma2));
+}
+"
+fit_stan_normal <- stan(model_code = stan_normal,
+                        data = list(N = length(sleep_hours), y = sleep_hours),
+                        chains = 4, iter = 2000, seed = 1953, refresh = 0)
+```
+
+```{r}
+gibbs_draws <- fit_normal$draws |> filter(iteration > 500)
+stan_draws <- as.data.frame(fit_stan_normal, pars = c("mu", "sigma2"))
+```
+
+```{r}
+#| label: fig-gibbs-normal
+#| echo: false
+#| fig-cap: "Left: joint posterior draws of $(\\mu, \\sigma^2)$ from the Gibbs sampler for the sleep data. Right: the marginal posterior of $\\sigma^2$ from the Gibbs sampler (histogram) and from Stan (line). The two samplers agree."
+#| fig-height: 3
+p_joint <- ggplot(gibbs_draws, aes(mu, sigma2)) +
+  geom_point(color = "#552E6B", size = 0.4, alpha = 0.3) +
+  labs(x = expression(mu), y = expression(sigma^2))
+
+p_marg <- ggplot(gibbs_draws, aes(sigma2)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 50, fill = "#ECECEC", color = "white") +
+  geom_density(data = stan_draws, aes(sigma2), color = "#552E6B", linewidth = 1) +
+  labs(x = expression(sigma^2), y = "Density")
+
+patchwork::wrap_plots(p_joint, p_marg)
+```
+
+```{r}
+normal_check <- bind_rows(
+  Gibbs = gibbs_draws |> summarize(mean_mu = mean(mu), sd_mu = sd(mu),
+                                   mean_sigma2 = mean(sigma2), sd_sigma2 = sd(sigma2)),
+  Stan = stan_draws |> summarize(mean_mu = mean(mu), sd_mu = sd(mu),
+                                 mean_sigma2 = mean(sigma2), sd_sigma2 = sd(sigma2)),
+  .id = "sampler")
+normal_check
+```
+
+The posterior means and standard deviations from Gibbs and Stan agree closely, and @fig-gibbs-normal shows that the two samplers produce similar marginal distributions of $\sigma^2$.
+
+The Gibbs sampler also mixes efficiently in this example. From the 9,500 recorded draws, it gives an effective sample size of `r format(round(ess_basic(gibbs_draws$mu)), big.mark = ",")` for $\mu$ and `r format(round(ess_basic(gibbs_draws$sigma2)), big.mark = ",")` for $\sigma^2$, close to the number of draws. This is because $\mu$ and $\sigma^2$ are nearly uncorrelated in the posterior, so successive full-conditional draws are only weakly dependent. With the variance unknown, the posterior standard deviation of $\mu$ is `r sprintf("%.2f", sd(gibbs_draws$mu))` hours, compared with `r sprintf("%.2f", sqrt(1 / (1 / 0.5^2 + 20 / 1^2)))` hours when $\sigma$ was fixed at one. It is smaller because the data suggest that $\sigma$ is smaller than one.
+
+::: {.quiz title="Quiz yourself!"}
+Suppose we replace the Inverse-Gamma prior on $\sigma^2$ by an Exponential prior on $\sigma$, as in Exercise 6.8. Which of the two full conditionals changes, and can the Gibbs sampler still be used as it stands?
+:::
+
+## What a Gibbs step needs {#sec-gibbs-step-needs}
+
+In both examples so far, every full conditional was a Normal or an Inverse-Gamma distribution, and in the Normal model this followed from conditionally conjugate priors. A Gibbs step does not require conditional conjugacy. It requires that we can identify the full conditional of the parameter, at least up to a constant, and generate a draw from it. Several methods from @sec-simulation can be used for this purpose.
+
+::: {.bookbox title="What a Gibbs step needs"}
+To update $\theta_j$ with a Gibbs step, we must be able to generate a draw from its full conditional $f(\theta_j \mid \boldsymbol{\theta}_{-j})$. Any one of the following methods is sufficient.
+
+- **A generator for a known family.** The full conditional is a distribution for which R has a function, such as `rnorm()` for the Normal conditionals of this chapter.
+- **A transformation of draws.** The full conditional is the distribution of a function of a variable that we can draw, such as the reciprocal of a Gamma draw for an Inverse-Gamma conditional (@sec-transforming-draws).
+- **The inverse CDF.** We can evaluate the quantile function of the full conditional and apply it to a uniform draw.
+- **Rejection sampling.** We can draw from a proposal distribution whose density, multiplied by a constant, lies above the full conditional everywhere.
+
+For a discrete parameter with a manageable number of possible values, we can also compute the probability of each value and draw from the resulting distribution.
+:::
+
+The Normal and Inverse-Gamma conditionals of this chapter use the first two methods. In @sec-gibbs-unknowns, a full conditional is a Normal distribution restricted to positive values, which we draw using the inverse CDF.
+
+Not every full conditional can be sampled from using the methods above. When direct sampling is not possible, we can instead use a Metropolis–Hastings update for that parameter while holding the others fixed. As we saw in the previous section, a Gibbs update leaves the joint distribution $f$ invariant. A Metropolis–Hastings update targeting the full conditional also leaves $f$ invariant, so it can replace a Gibbs update in the cycle. This is the basis of the Metropolis-within-Gibbs sampler in Chapter 10 (Metropolis-within-Gibbs).
+
+## Bayesian linear regression
+
+Gibbs sampling becomes particularly useful in models with many parameters. Our running example for the rest of this chapter, and for Chapter 10 (Metropolis-within-Gibbs), Chapter 11 (Bayesian Variable Selection), and Chapter 12 (Bayesian Model Averaging), is the **diabetes data** introduced by @efron2004least in their paper on least angle regression. The dataset is a benchmark in the variable-selection literature. For $n = 442$ patients, it contains ten baseline measurements: age, sex, body mass index (`bmi`), mean arterial blood pressure (`map`), and six blood serum measurements (`tc`, `ldl`, `hdl`, `tch`, `ltg`, `glu`). The response is a quantitative measure of disease progression one year later. The data are included in the `lars` package. We standardize the predictors and center the response, which puts the coefficients on a common scale and removes the need for an intercept.
+
+```{r}
+data(diabetes, package = "lars")
+X <- scale(diabetes$x)
+colnames(X) <- colnames(diabetes$x)
+y <- as.numeric(diabetes$y - mean(diabetes$y))
+n <- nrow(X)
+p <- ncol(X)
+```
+
+The model is a Normal regression, with independent Normal priors on the coefficients and an Inverse-Gamma prior on the error variance:
+$$
+Y_i \mid \boldsymbol{\beta}, \sigma^2 \sim \text{N}(\mathbf{x}_i^\top \boldsymbol{\beta}, \sigma^2), \qquad
+\beta_j \overset{\text{iid}}{\sim} \text{N}(0, \tau^2), \qquad
+\sigma^2 \sim \text{Inverse-Gamma}(a, b),
+$$
+with $\tau = 10$, $a = 2$, and $b = 1$.
+
+### The full conditionals
+
+The unnormalized posterior is the product of the likelihood, the priors of the coefficients, and the prior of the variance:
+$$
+f(\boldsymbol{\beta}, \sigma^2 \mid y) \propto (\sigma^2)^{-n/2} \exp\!\left\{ -\frac{1}{2\sigma^2} \sum_{i=1}^n (y_i - \mathbf{x}_i^\top\boldsymbol{\beta})^2 \right\}
+\prod_{j=1}^p \exp\!\left\{ -\frac{\beta_j^2}{2\tau^2} \right\}
+(\sigma^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma^2} \right).
+$$
+We derive the full conditional of each parameter using the three steps in the box above.
+
+**Full conditional of $\sigma^2$.** We hold all coefficients fixed. The prior factors of the coefficients do not contain $\sigma^2$, so we drop them. With $\boldsymbol{\beta}$ fixed, the sum of squared residuals $S(\boldsymbol{\beta})=\sum_{i=1}^n (y_i - \mathbf{x}_i^\top\boldsymbol{\beta})^2$ is a constant, and what remains is
+$$
+f(\sigma^2 \mid \boldsymbol{\beta}, y) \propto (\sigma^2)^{-n/2} \exp\!\left\{ -\frac{S(\boldsymbol{\beta})}{2\sigma^2} \right\}
+(\sigma^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma^2} \right).
+$$
+Multiplying the powers of $\sigma^2$ and combining the exponents gives
+$$
+f(\sigma^2 \mid \boldsymbol{\beta}, y) \propto (\sigma^2)^{-(a + n/2 + 1)} \exp\!\left\{ -\frac{1}{\sigma^2} \left( b + \frac{S(\boldsymbol{\beta})}{2} \right) \right\}.
+$$
+The Inverse-Gamma density with parameters $a'$ and $b'$ is proportional to $(\sigma^2)^{-(a'+1)}\exp(-b'/\sigma^2)$. Matching the power gives $a'=a+n/2$, and matching the exponent gives $b'=b+S(\boldsymbol{\beta})/2$, so
+$$
+\sigma^2 \mid \boldsymbol{\beta}, y \sim \text{Inverse-Gamma}\!\left( a + \frac{n}{2},\; b + \frac{1}{2} \sum_{i=1}^n (y_i - \mathbf{x}_i^\top\boldsymbol{\beta})^2 \right).
+$$
+This is the same full conditional for the variance as in the Normal model of the previous section, with $\mathbf{x}_i^\top\boldsymbol{\beta}$ in place of $\mu$.
+
+**Full conditional of $\beta_j$.** We hold $\sigma^2$ and the other coefficients $\boldsymbol{\beta}_{-j}$ fixed. The factors that contain $\beta_j$ are the exponential term of the likelihood and the prior factor of $\beta_j$, giving
+$$
+f(\beta_j \mid \boldsymbol{\beta}_{-j}, \sigma^2, y) \propto \exp\!\left\{ -\frac{1}{2\sigma^2} \sum_{i=1}^n (y_i - \mathbf{x}_i^\top\boldsymbol{\beta})^2 -\frac{\beta_j^2}{2\tau^2} \right\}.
+$$
+The coefficient $\beta_j$ appears in the linear predictor $\mathbf{x}_i^\top\boldsymbol{\beta}=\sum_k x_{ik}\beta_k$. To separate it from the other coefficients, we define the **partial residual**
+$$
+r_{ij} = y_i - \sum_{k \neq j} x_{ik}\beta_k,
+$$
+the part of $y_i$ not explained by the other predictors. It does not contain $\beta_j$, and $y_i - \mathbf{x}_i^\top\boldsymbol{\beta} = r_{ij} - x_{ij}\beta_j$. Expanding the square gives
+$$
+\sum_{i=1}^n (r_{ij} - x_{ij}\beta_j)^2=\sum_{i=1}^n r_{ij}^2-2\beta_j\sum_{i=1}^n x_{ij}r_{ij}+\beta_j^2\sum_{i=1}^n x_{ij}^2.
+$$
+The first term does not contain $\beta_j$ and can be dropped. Collecting the terms in $\beta_j^2$ and $\beta_j$, the exponent becomes
+$$
+-\frac{1}{2} \left( A\,\beta_j^2 - 2B\,\beta_j \right),\qquad
+A=\frac{\sum_i x_{ij}^2}{\sigma^2} + \frac{1}{\tau^2},\qquad
+B=\frac{\sum_i x_{ij} r_{ij}}{\sigma^2}.
+$$
+Completing the square gives $A\beta_j^2-2B\beta_j=A(\beta_j-B/A)^2-B^2/A$. The last term does not contain $\beta_j$ and can be dropped, leaving
+$$
+f(\beta_j \mid \boldsymbol{\beta}_{-j}, \sigma^2, y) \propto \exp\!\left\{ -\frac{(\beta_j-B/A)^2}{2\,(1/A)} \right\}.
+$$
+This is the kernel of a Normal density with mean $B/A$ and variance $1/A$. Therefore
+$$
+\beta_j \mid \boldsymbol{\beta}_{-j}, \sigma^2, y \sim \text{N}(m_j, V_j), \qquad
+V_j = \left( \frac{\sum_i x_{ij}^2}{\sigma^2} + \frac{1}{\tau^2} \right)^{-1}, \qquad
+m_j = V_j\, \frac{\sum_i x_{ij} r_{ij}}{\sigma^2}.
+$$
+The derivation is the same for each of the ten coefficients. Only the partial residual differs, because it leaves out a different predictor. We can interpret $m_j$ as a shrunken version of the least-squares slope of the partial residuals on $x_j$. The term $1/\tau^2$ pulls it toward the prior mean of zero, and this pull becomes weaker as the amount of data increases.
+
+Both prior families are conditionally conjugate. The Normal prior on a coefficient gives a Normal full conditional, and the Inverse-Gamma prior on the variance gives an Inverse-Gamma full conditional.
+
+### The sampler
+
+Each iteration updates $\beta_1$ through $\beta_p$ in turn, drawing each coefficient from its Normal full conditional given the most recent values of the other parameters. It then draws $\sigma^2$ from its Inverse-Gamma full conditional.
+
+To update coefficient $\beta_j$, we need its partial residuals. Computing these from scratch would require subtracting the contributions of all other predictors. Instead, we maintain the residual vector $y - X\boldsymbol{\beta}$. We obtain the partial residuals by adding back the current contribution of predictor $j$. After drawing a new $\beta_j$, we subtract its updated contribution to obtain the residuals for the next step.
+
+```{r}
+gibbs_regression <- function(init, n_iter, y, X, tau2 = 100, a = 2, b = 1) {
+  n <- nrow(X)
+  p <- ncol(X)
+  beta <- init[1:p]
+  sigma2 <- init[p + 1]
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = p + 1)
+  sum_x2 <- colSums(X^2)
+  resid <- as.vector(y - X %*% beta)
+
+  for (t in seq_len(n_iter)) {
+    for (j in seq_len(p)) {                                  # 1. update beta_1, ..., beta_p
+      r_j <- resid + X[, j] * beta[j]                        #    partial residual
+      V_j <- 1 / (sum_x2[j] / sigma2 + 1 / tau2)
+      m_j <- V_j * sum(X[, j] * r_j) / sigma2
+      beta[j] <- rnorm(1, mean = m_j, sd = sqrt(V_j))
+      resid <- r_j - X[, j] * beta[j]
+    }
+    sigma2 <- 1 / rgamma(1, shape = a + n / 2,                # 2. update sigma2
+                         rate = b + 0.5 * sum(resid^2))
+    draws[t, ] <- c(beta, sigma2)                            # record
+  }
+
+  colnames(draws) <- c(colnames(X), "sigma2")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+
+set.seed(1953)
+fit_reg <- gibbs_regression(init = c(rep(0, p), var(y)), n_iter = 5000, y = y, X = X)
+```
+
+### Checking against Stan
+
+We have derived the full conditionals and written thirty lines of code, and either could contain an error. As for the Normal model, we check the Gibbs sampler against an independent implementation of the same model in Stan. The Stan program below uses the same likelihood and prior distributions, with `inv_gamma` and `normal` for the priors and `normal(X * beta, sqrt(sigma2))` for the likelihood.
+
+```{r}
+#| label: stan-regression
+#| cache: true
+#| cache.extra: !expr list(X, y)
+#| results: hide
+#| message: false
+stan_regression <- "
+data {
+  int<lower=0> N;
+  int<lower=0> P;
+  matrix[N, P] X;
+  vector[N] y;
+}
+parameters {
+  vector[P] beta;
+  real<lower=0> sigma2;
+}
+model {
+  beta ~ normal(0, 10);
+  sigma2 ~ inv_gamma(2, 1);
+  y ~ normal(X * beta, sqrt(sigma2));
+}
+"
+fit_stan <- stan(model_code = stan_regression,
+                 data = list(N = n, P = p, X = X, y = y),
+                 chains = 4, iter = 2000, seed = 1953, refresh = 0)
+```
+
+To compare the two, we summarize every coefficient by its posterior median and 95% credible interval and display the results side by side in a forest plot.
+
+```{r}
+gibbs_coefs <- fit_reg$draws |> filter(iteration > 500) |> select(all_of(colnames(X)))
+stan_coefs <- as.data.frame(fit_stan, pars = "beta") |> setNames(colnames(X))
+```
+
+```{r}
+#| label: fig-diabetes-forest
+#| echo: false
+#| fig-cap: "Posterior medians and 95% credible intervals of the ten regression coefficients for the diabetes data, from the hand-written Gibbs sampler and from Stan. The two agree. Predictors are ordered by their Gibbs posterior median."
+#| fig-height: 4
+summarize_coefs <- function(draws, sampler) {
+  draws |>
+    pivot_longer(everything(), names_to = "predictor", values_to = "value") |>
+    group_by(predictor) |>
+    summarize(median = median(value),
+              lower = quantile(value, 0.025), upper = quantile(value, 0.975)) |>
+    mutate(sampler = sampler)
+}
+
+
+forest <- bind_rows(summarize_coefs(gibbs_coefs, "Gibbs"),
+                    summarize_coefs(stan_coefs, "Stan")) |>
+  mutate(predictor = fct_reorder(predictor, median))
+
+ggplot(forest, aes(median, predictor, xmin = lower, xmax = upper, color = sampler)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray60") +
+  geom_pointrange(position = position_dodge(width = 0.5), size = 0.3) +
+  scale_color_manual(values = c(Gibbs = "#552E6B", Stan = "#EF6C00"), name = NULL) +
+  labs(x = "Coefficient (standardized predictor)", y = NULL)
+```
+
+The posterior medians and credible intervals from the two samplers agree closely, giving us confidence in the derivation and implementation. Substantively, body mass index, the serum measure `ltg`, and blood pressure are associated with faster progression, `sex` and `hdl` with slower progression, and the intervals for `age`, `tc`, `ldl`, `tch`, and `glu` all contain zero. The Normal prior never sets a coefficient to exactly zero. Whether some of these predictors should be dropped altogether is the question of Chapter 11 (Bayesian Variable Selection).
+
+Although the two samplers agree, the Gibbs sampler is not equally efficient for every coefficient. We can see this from the effective sample sizes:
+
+```{r}
+gibbs_coefs |> summarize(across(everything(), ess_basic)) |>
+  pivot_longer(everything(), names_to = "predictor", values_to = "ess") |>
+  arrange(ess)
+```
+
+Five coefficients have much lower effective sample sizes than the other five, and they all belong to blood serum measurements. The predictors `tc` and `ldl` have a sample correlation of `r round(cor(X)["tc", "ldl"], 2)`. Highly correlated predictors can produce highly correlated regression coefficients in the posterior. The Gibbs sampler then moves along a ridge in small steps parallel to the axes, as in @fig-gibbs-zigzag.
+
+## Gibbs sampling in hierarchical and augmented models {#sec-gibbs-unknowns}
+
+So far, we have used Gibbs sampling to update means, variances, and regression coefficients. But the same method applies to other unknown quantities in a model. Each can be included in the Gibbs cycle and updated from its full conditional distribution.
+
+We illustrate this idea in two ways. First, a multilevel model introduces a separate mean for each group, and we update these group means alongside the other parameters. Second, we deliberately introduce additional variables that make the full conditionals easier to sample from, an approach called **data augmentation**. In both cases, adding variables to the Gibbs sampler allows us to handle a more complicated model through a sequence of simple updates. Exercise 9.9 extends the same principle to missing observations.
+
+### A multilevel model
+
+The `spotify` data in the `bayesrules` package contain the popularity of 350 songs by 44 artists, on a scale from 0 to 100. Some artists have many songs in the sample, while others have only a few:
+
+```{r}
+data(spotify, package = "bayesrules")
+spotify |>
+  count(artist) |>
+  summarize(artists = n(), fewest_songs = min(n), most_songs = max(n))
+```
+
+*Bayes Rules!* Chapter 16 analyzes these data with a multilevel model. Each artist has a mean popularity $\mu_j$, and the songs of that artist vary around this mean. The variance $\sigma_y^2$ describes how much the popularity of songs varies within artists. The artist means themselves vary around an overall mean $\mu$, with variance $\sigma_\mu^2$. Here, $\mu$ describes the average popularity across artists, and $\sigma_\mu^2$ describes how much artists differ in their mean popularity. For song $i$ of artist $j$,
+$$
+Y_{ij} \mid \mu_j, \sigma_y^2 \sim \text{N}(\mu_j, \sigma_y^2), \qquad
+\mu_j \mid \mu, \sigma_\mu^2 \sim \text{N}(\mu, \sigma_\mu^2).
+$$
+
+We use this model with conditionally conjugate priors,
+$$
+\mu \sim \text{N}(\mu_0, \tau_0^2), \qquad
+\sigma_y^2 \sim \text{Inverse-Gamma}(a, b), \qquad
+\sigma_\mu^2 \sim \text{Inverse-Gamma}(a, b),
+$$
+with $\mu_0 = 50$, $\tau_0 = 50$, $a = 2$, and $b = 1$.
+
+The model has 47 unknowns: the 44 artist means, the overall mean, and the two variances. We write $J = 44$ for the number of artists, $n_j$ for the number of songs of artist $j$, $\bar{y}_j$ for their average popularity, and $n = 350$ for the total number of songs. The joint posterior of the 47 unknowns is proportional to the product of the Normal densities of the songs, the Normal densities of the artist means, and the three priors:
+$$
+\begin{aligned}
+f(\mu_1, \ldots, \mu_J, \mu, \sigma_y^2, \sigma_\mu^2 \mid y) \propto{}
+& \underbrace{(\sigma_y^2)^{-n/2} \exp\!\left\{ -\frac{1}{2\sigma_y^2} \sum_{j=1}^{J} \sum_{i=1}^{n_j} (y_{ij} - \mu_j)^2 \right\}}_{\text{songs around their artist means}} \\
+& \times \underbrace{(\sigma_\mu^2)^{-J/2} \exp\!\left\{ -\frac{1}{2\sigma_\mu^2} \sum_{j=1}^{J} (\mu_j - \mu)^2 \right\}}_{\text{artist means around the overall mean}} \\
+& \times \underbrace{\exp\!\left\{ -\frac{(\mu - \mu_0)^2}{2\tau_0^2} \right\} (\sigma_y^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma_y^2} \right) (\sigma_\mu^2)^{-(a+1)} \exp\!\left( -\frac{b}{\sigma_\mu^2} \right)}_{\text{priors}}.
+\end{aligned}
+$$
+This posterior is much more complicated than that of the Normal model with unknown mean and variance. But Gibbs sampling breaks it into familiar problems. Each unknown appears in only a few factors of the joint posterior. When we hold the other unknowns fixed, each artist mean is the unknown mean of a Normal model for that artist's songs. The overall mean is the unknown mean of a Normal model for the artist means. And each variance is the unknown variance of a Normal model. We can therefore obtain all 47 full conditionals from the derivations we have already seen.
+
+**Full conditional of an artist mean.** Hold the overall mean and the two variances fixed. The factors of the joint density that contain $\mu_j$ are the Normal densities of the $n_j$ songs of artist $j$ and the Normal density of $\mu_j$ given $\mu$ and $\sigma_\mu^2$. These are the likelihood and prior of a Normal model with $n_j$ observations, where the overall mean $\mu$ takes the role of the prior mean. The full conditional is therefore
+$$
+\mu_j \mid \mu, \sigma_y^2, \sigma_\mu^2, y \sim \text{N}(m_j, v_j), \qquad
+v_j = \left( \frac{1}{\sigma_\mu^2} + \frac{n_j}{\sigma_y^2} \right)^{-1}, \qquad
+m_j = v_j \left( \frac{\mu}{\sigma_\mu^2} + \frac{n_j \bar{y}_j}{\sigma_y^2} \right).
+$$
+The other artist means do not appear in $m_j$ or $v_j$. Given the overall mean, the two variances, and the data, the artist means are independent. We can therefore draw all of them in one call to `rnorm()` rather than drawing them in turn.
+
+**Full conditional of the overall mean.** Now hold the artist means and the variance $\sigma_\mu^2$ fixed. The factors that contain $\mu$ are the Normal densities of the $J$ artist means and the prior of $\mu$. Here, the artist means take the role of the observations. We again have a Normal model with an unknown mean, but now with $J$ observations $\mu_1, \ldots, \mu_J$, so
+$$
+\mu \mid \mu_1, \ldots, \mu_J, \sigma_\mu^2 \sim \text{N}(m, v), \qquad
+v = \left( \frac{1}{\tau_0^2} + \frac{J}{\sigma_\mu^2} \right)^{-1}, \qquad
+m = v \left( \frac{\mu_0}{\tau_0^2} + \frac{\sum_{j} \mu_j}{\sigma_\mu^2} \right).
+$$
+The songs do not appear directly in this distribution. They inform $\mu$ through the artist means.
+
+**Full conditionals of the variances.** Both have the Inverse-Gamma form derived for the Normal model. For $\sigma_y^2$, we hold the artist means fixed and treat the $n$ songs as observations, each with the mean of its artist. For $\sigma_\mu^2$, we hold the overall mean fixed and treat the $J$ artist means as observations:
+$$
+\sigma_y^2 \mid \mu_1, \ldots, \mu_J, y \sim \text{Inverse-Gamma}\!\left( a + \frac{n}{2},\; b + \frac{1}{2} \sum_{j=1}^{J} \sum_{i=1}^{n_j} (y_{ij} - \mu_j)^2 \right),
+$$
+$$
+\sigma_\mu^2 \mid \mu_1, \ldots, \mu_J, \mu \sim \text{Inverse-Gamma}\!\left( a + \frac{J}{2},\; b + \frac{1}{2} \sum_{j=1}^{J} (\mu_j - \mu)^2 \right).
+$$
+
+We now have all the full conditionals. The sampler needs only Normal draws for the means and Inverse-Gamma draws for the variances, and it cycles through these four steps. The argument `group` identifies the artist to whom each song belongs.
+
+```{r}
+gibbs_multilevel <- function(init, n_iter, y, group,
+                             mu_0 = 50, tau_0 = 50, a = 2, b = 1) {
+  group <- factor(group)
+  group_id <- as.integer(group)
+  J <- nlevels(group)
+  n <- length(y)
+  n_j <- as.vector(table(group_id))
+  ybar_j <- as.vector(tapply(y, group_id, mean))
+  mu <- init[1]
+  sigma2_y <- init[2]
+  sigma2_mu <- init[3]
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = J + 3)
+
+  for (t in seq_len(n_iter)) {
+    v_j <- 1 / (1 / sigma2_mu + n_j / sigma2_y)       # 1. update the group means
+    m_j <- v_j * (mu / sigma2_mu + n_j * ybar_j / sigma2_y)
+    mu_j <- rnorm(J, mean = m_j, sd = sqrt(v_j))
+
+    v <- 1 / (1 / tau_0^2 + J / sigma2_mu)            # 2. update the overall mean
+    m <- v * (mu_0 / tau_0^2 + sum(mu_j) / sigma2_mu)
+    mu <- rnorm(1, mean = m, sd = sqrt(v))
+
+    sigma2_y <- 1 / rgamma(1, shape = a + n / 2,      # 3. update sigma2_y
+                           rate = b + 0.5 * sum((y - mu_j[group_id])^2))
+    sigma2_mu <- 1 / rgamma(1, shape = a + J / 2,     # 4. update sigma2_mu
+                            rate = b + 0.5 * sum((mu_j - mu)^2))
+    draws[t, ] <- c(mu_j, mu, sigma2_y, sigma2_mu)    # record
+  }
+
+  colnames(draws) <- c(levels(group), "mu", "sigma2_y", "sigma2_mu")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+
+set.seed(1953)
+fit_spotify <- gibbs_multilevel(init = c(50, 200, 200), n_iter = 10000,
+                                y = spotify$popularity, group = spotify$artist)
+spotify_draws <- fit_spotify$draws |> filter(iteration > 500)
+spotify_draws |>
+  select(mu, sigma2_y, sigma2_mu) |>
+  pivot_longer(everything(), names_to = "parameter") |>
+  group_by(parameter) |>
+  summarize(mean = mean(value), sd = sd(value), ess = ess_basic(value))
+```
+
+```{r}
+#| label: stan-multilevel
+#| cache: true
+#| cache.extra: !expr spotify$popularity
+#| include: false
+# The same model in Stan, as a check on the derivation and the code.
+stan_multilevel <- "
+data {
+  int<lower=1> N;
+  int<lower=1> J;
+  array[N] int<lower=1, upper=J> artist;
+  vector[N] y;
+}
+parameters {
+  vector[J] mu_j;
+  real mu;
+  real<lower=0> sigma2_y;
+  real<lower=0> sigma2_mu;
+}
+model {
+  mu ~ normal(50, 50);
+  sigma2_y ~ inv_gamma(2, 1);
+  sigma2_mu ~ inv_gamma(2, 1);
+  mu_j ~ normal(mu, sqrt(sigma2_mu));
+  y ~ normal(mu_j[artist], sqrt(sigma2_y));
+}
+"
+fit_stan_multilevel <- stan(model_code = stan_multilevel,
+                            data = list(N = nrow(spotify), J = nlevels(spotify$artist),
+                                        artist = as.integer(spotify$artist), y = spotify$popularity),
+                            chains = 4, iter = 2000, seed = 1953, refresh = 0)
+stan_multilevel_means <- summary(fit_stan_multilevel, pars = c("mu", "sigma2_y", "sigma2_mu"))$summary[, "mean"]
+```
+
+The effective sample sizes are of the same order as the 9,500 draws. We also fitted the same model in Stan to check the Gibbs results. Stan gives posterior means of `r sprintf("%.1f", stan_multilevel_means["mu"])`, `r sprintf("%.0f", stan_multilevel_means["sigma2_y"])`, and `r sprintf("%.0f", stan_multilevel_means["sigma2_mu"])` for $\mu$, $\sigma_y^2$, and $\sigma_\mu^2$, compared with `r sprintf("%.1f", mean(spotify_draws$mu))`, `r sprintf("%.0f", mean(spotify_draws$sigma2_y))`, and `r sprintf("%.0f", mean(spotify_draws$sigma2_mu))` from the Gibbs sampler.
+
+For each artist, we compare the posterior mean of $\mu_j$ with the average popularity of the artist's songs in the sample:
+
+```{r}
+artist_means <- spotify |>
+  group_by(artist) |>
+  summarize(songs = n(), sample_mean = mean(popularity)) |>
+  mutate(posterior_mean = colMeans(spotify_draws[levels(spotify$artist)]))
+artist_means |> filter(artist %in% c("Sean Kingston", "Frank Ocean"))
+```
+
+```{r}
+#| label: fig-spotify-shrinkage
+#| echo: false
+#| fig-cap: "Posterior means of the 44 artist means $\\mu_j$ against the sample means $\\bar{y}_j$, the average popularity of each artist's songs in the sample. The area of a point is proportional to the number of songs. On the dashed diagonal, the posterior mean equals the sample mean. The dotted line marks the posterior mean of the overall mean $\\mu$."
+#| fig-height: 3
+#| out-width: "55%"
+ggplot(artist_means, aes(sample_mean, posterior_mean)) +
+  geom_abline(linetype = "dashed", color = "gray50") +
+  geom_hline(yintercept = mean(spotify_draws$mu), linetype = "dotted", color = "gray30") +
+  geom_point(aes(size = songs), color = "#552E6B", alpha = 0.6) +
+  scale_size_area(max_size = 5, breaks = c(2, 10, 40), name = "Songs") +
+  coord_equal() +
+  theme(legend.position = "right") +
+  labs(x = expression("Sample mean " * bar(y)[j]), y = expression("Posterior mean of " * mu[j]))
+```
+
+Sean Kingston has two songs in the sample, with an average popularity of `r sprintf("%.0f", artist_means$sample_mean[artist_means$artist == "Sean Kingston"])`, and the posterior mean of his artist mean is `r sprintf("%.1f", artist_means$posterior_mean[artist_means$artist == "Sean Kingston"])`. Frank Ocean has 40 songs with an average of `r sprintf("%.1f", artist_means$sample_mean[artist_means$artist == "Frank Ocean"])`, and a posterior mean of `r sprintf("%.1f", artist_means$posterior_mean[artist_means$artist == "Frank Ocean"])`.
+
+@fig-spotify-shrinkage shows this comparison for all 44 artists. The posterior means of artists with few songs tend to be pulled toward the overall mean, while those with many songs remain closer to their sample averages. The full conditional of $\mu_j$ explains why. Its mean $m_j$ is a weighted average of the artist's sample mean $\bar{y}_j$ and the overall mean $\mu$, with weights proportional to $n_j/\sigma_y^2$ and $1/\sigma_\mu^2$. The fewer songs an artist has, the greater the relative weight of the overall mean. *Bayes Rules!* calls this partial pooling.
+
+::: {.quiz title="Quiz yourself!"}
+Suppose we add to the model an artist who has no songs in the sample. What is the full conditional of the mean of this artist? What does a draw from it tell us?
+:::
+
+### Data augmentation
+
+In @sec-simulation, we saw that the go duration in a stop-signal task is the sum of a Normal part and an Exponential part. Only the sum is observed, and its ex-Gaussian density requires integrating over the unobserved Exponential part. This makes Gibbs sampling difficult because the full conditionals of the parameters do not have familiar forms.
+
+With **data augmentation** [@tanner1987calculation], we do not integrate out the unobserved parts but include them as additional unknowns in the Gibbs sampler. This makes the model larger but the sampling problem simpler. Given the Exponential parts, we have a Normal model and an Exponential model, both with conditionally conjugate prior distributions. As we will see, even the added parts have a full conditional from which we can draw directly.
+
+We apply this approach to the stop-signal experiment of @matzke2019inhibiting, which differs from the experiment in @sec-simulation. On each trial, a participant judged whether a pattern of dots moved to the upper left or to the upper right. The motion was easy or hard to see, and on some trials a stop signal told the participant to withhold the response. The authors made the data of the 53 participants available on the Open Science Framework. The code below downloads the archive and loads the data frame `datgf`, which has one row for each trial:
+
+```{r}
+#| eval: false
+zip_file <- tempfile(fileext = ".zip")
+download.file("https://osf.io/download/s82p3/", zip_file, mode = "wb")
+unzip(zip_file, files = "data/data_BEESTS3-GF.RData", exdir = tempdir())
+load(file.path(tempdir(), "data", "data_BEESTS3-GF.RData"))
+```
+
+```{r}
+#| include: false
+# The book is built from a stored copy of the same file, so that rendering needs no internet connection.
+load("data/raw/matzke2019/data_BEESTS3-GF.RData")
+```
+
+In `datgf`, the column `s` identifies the participant, `SS` is the trial type, which is `go` when there was no stop signal, `D` is the difficulty, `S` is the direction of motion, `R` is the response, and `RT` is the response time in seconds. We use the response times of two participants, in milliseconds, on the go trials on which the motion was easy to see and the response was correct:
+
+```{r}
+go_easy <- datgf |>
+  filter(SS == "go", D == "easy", toupper(S) == R) |>
+  transmute(participant = as.character(s), rt_ms = 1000 * RT)
+rt_c03 <- go_easy |> filter(participant == "c03") |> pull(rt_ms)
+rt_c01 <- go_easy |> filter(participant == "c01") |> pull(rt_ms)
+c(c03 = length(rt_c03), c01 = length(rt_c01))
+```
+
+Let $y_i$ be the response time on trial $i$ of one participant. The ex-Gaussian model is
+$$
+y_i = x_i + e_i, \qquad x_i \sim \text{N}(\mu, \sigma^2), \qquad e_i \sim \text{Exponential with mean } \tau,
+$$
+with independent parts. We use the priors $\mu \sim \text{N}(500, 200^2)$, $\sigma^2 \sim \text{Inverse-Gamma}(a, b_\sigma)$, and $\tau \sim \text{Inverse-Gamma}(a, b_\tau)$, with $a = 2$, $b_\sigma = 100^2$, and $b_\tau = 100$. The two Inverse-Gamma priors have means of $100^2$ ms$^2$ and $100$ ms. We chose these priors because they are conditionally conjugate. They are not the priors of @matzke2019inhibiting, who fitted a hierarchical model to the data of all participants.
+
+#### Adding the unobserved parts
+
+Our goal is to sample from the posterior distribution of $\mu$, $\sigma^2$, and $\tau$. The difficulty is that we observe only the response times $y_i$, not their Normal and Exponential parts. The density of each response time therefore requires integrating over all possible values of its Exponential part:
+$$
+f(y_i \mid \mu, \sigma^2, \tau)
+= \int_0^\infty
+\frac{1}{\sigma\sqrt{2\pi}}
+\exp\!\left\{-\frac{(y_i-e_i-\mu)^2}{2\sigma^2}\right\}
+\frac{1}{\tau}\exp\!\left\{-\frac{e_i}{\tau}\right\}
+\,de_i.
+$$
+The posterior is proportional to the product of these densities and the three prior densities:
+$$
+f(\mu,\sigma^2,\tau\mid y)
+\propto
+f(\mu)f(\sigma^2)f(\tau)
+\prod_{i=1}^n f(y_i\mid\mu,\sigma^2,\tau).
+$$
+Although the integral has a known solution, the resulting ex-Gaussian likelihood does not give us the familiar full conditionals needed for direct Gibbs sampling.
+
+Data augmentation avoids this difficulty by treating the Exponential parts $e_1,\ldots,e_n$ as additional unknowns. Instead of sampling from the posterior of three parameters, we sample from their joint posterior with the Exponential parts:
+$$
+f(\mu,\sigma^2,\tau,e_1,\ldots,e_n\mid y)
+\propto
+f(\mu)f(\sigma^2)f(\tau)
+\prod_{i=1}^n f(y_i,e_i\mid\mu,\sigma^2,\tau).
+$$
+
+The advantage is that the joint density of $y_i$ and $e_i$ is simple. If we knew $e_i$, we would also know the Normal part $x_i=y_i-e_i$. Because the Normal and Exponential parts are independent, their joint density is the product of the two densities:
+$$
+f(y_i, e_i \mid \mu, \sigma^2, \tau) = \frac{1}{\sigma\sqrt{2\pi}} \exp\!\left\{ -\frac{(y_i - e_i - \mu)^2}{2\sigma^2} \right\} \, \frac{1}{\tau} \exp\!\left\{ -\frac{e_i}{\tau} \right\}, \qquad e_i > 0.
+$$
+This follows from the change-of-variables formula of @sec-change-of-variables, since the transformation from $(x_i,e_i)$ to $(y_i,e_i)$ has determinant one.
+
+We have introduced $n$ additional unknowns, but the integrals have disappeared from the joint posterior. The full conditionals are now simple as well. Given the Exponential parts, the values $x_i=y_i-e_i$ form a sample from a Normal distribution, so the full conditionals of $\mu$ and $\sigma^2$ are familiar. Given the parts, the full conditional of $\tau$ is Inverse-Gamma. Even the added parts have a full conditional that we can sample from directly, a truncated Normal distribution.
+
+The Gibbs sampler draws the Exponential parts and parameters together from their joint posterior. But our interest is in the marginal posterior of $(\mu,\sigma^2,\tau)$, which is obtained by integrating out the Exponential parts. As we saw in @sec-joint-draws, we can perform this integration by Monte Carlo. We draw from the joint distribution and ignore the variables that we want to integrate out. By ignoring the draws of $e_1,\ldots,e_n$, we therefore obtain draws from the marginal posterior of $(\mu,\sigma^2,\tau)$.
+
+We now derive the four types of full conditionals needed for the Gibbs sampler.
+
+**Full conditional of an Exponential part.** To update $e_i$, we hold the parameters and all other parts fixed. The factors that contain $e_i$ are the Normal density of $y_i-e_i$ and the Exponential density of $e_i$. Collecting the terms with $e_i$ in their exponents gives
+$$
+-\frac{(e_i - (y_i - \mu))^2}{2\sigma^2} - \frac{e_i}{\tau}
+= -\frac{1}{2\sigma^2} \left[ e_i^2 - 2 \left( y_i - \mu - \frac{\sigma^2}{\tau} \right) e_i \right] + \text{constant}.
+$$
+Completing the square gives the kernel of a Normal density with mean $y_i - \mu - \sigma^2/\tau$ and variance $\sigma^2$. However, the Exponential part must be positive. Its full conditional is therefore a Normal distribution restricted to positive values:
+$$
+e_i \mid \mu, \sigma^2, \tau, y_i \sim \text{N}\!\left( y_i - \mu - \frac{\sigma^2}{\tau},\; \sigma^2 \right) \text{ restricted to } e_i > 0.
+$$
+This is called a truncated Normal distribution. We show how to draw from it below. The other Exponential parts do not appear in this conditional, so all $n$ parts can be drawn in one call.
+
+**Full conditionals of $\mu$ and $\sigma^2$.** Given the Exponential parts, the Normal parts $x_i=y_i-e_i$ are known numbers. We are back to the Normal model with unknown mean and variance, using $x_1,\ldots,x_n$ as the observations. Its full conditionals are therefore the ones derived earlier in this chapter:
+$$
+\mu \mid \sigma^2, e, y \sim \text{N}(m, v), \qquad
+v = \left( \frac{1}{200^2} + \frac{n}{\sigma^2} \right)^{-1}, \qquad
+m = v \left( \frac{500}{200^2} + \frac{\sum_i x_i}{\sigma^2} \right),
+$$
+$$
+\sigma^2 \mid \mu, e, y \sim \text{Inverse-Gamma}\!\left( a + \frac{n}{2},\; b_\sigma + \frac{1}{2} \sum_{i=1}^n (x_i - \mu)^2 \right).
+$$
+
+**Full conditional of $\tau$.** Given the Exponential parts, we have a sample $e_1,\ldots,e_n$ from an Exponential distribution with mean $\tau$. The factors that contain $\tau$ are these $n$ Exponential densities and its Inverse-Gamma prior. Multiplying the powers of $\tau$ and combining the exponents gives
+$$
+f(\tau \mid e) \propto \tau^{-n} \exp\!\left\{ -\frac{\sum_i e_i}{\tau} \right\} \, \tau^{-(a+1)} \exp\!\left\{ -\frac{b_\tau}{\tau} \right\}
+= \tau^{-(a + n + 1)} \exp\!\left\{ -\frac{1}{\tau} \left( b_\tau + \sum_{i=1}^n e_i \right) \right\}.
+$$
+This is the kernel of an Inverse-Gamma density, so
+$$
+\tau \mid e \sim \text{Inverse-Gamma}\!\left( a + n,\; b_\tau + \sum_{i=1}^n e_i \right).
+$$
+The Inverse-Gamma prior is conditionally conjugate for the mean of an Exponential distribution.
+
+We have now obtained all four full conditionals. The parameters $\mu$, $\sigma^2$, and $\tau$ have familiar Normal or Inverse-Gamma conditionals, and the added parts $e_i$ have truncated Normal conditionals.
+
+#### Drawing from a truncated Normal distribution
+
+A **truncated distribution** is the distribution of a variable conditional on its value lying in a specified interval. For example, the full conditional of $e_i$ is the distribution of a Normal variable conditional on its value being positive.
+
+We already know how to obtain a conditional density. We retain the density within the specified interval and divide by the probability of that interval, so that the remaining area is one. Let $f$ and $F$ be the density and CDF before truncation. For a variable $X$ restricted to the interval from $a$ to $b$, the density is
+$$
+f(x \mid a < X < b) =
+\begin{cases}
+\dfrac{f(x)}{F(b) - F(a)} & \text{if } a < x < b,\\[1.5ex]
+0 & \text{otherwise.}
+\end{cases}
+$$
+Inside the interval, the density is the original density divided by the probability of the interval, $F(b)-F(a)$, and outside it the density is zero. For the full conditional of $e_i$, the interval runs from zero to infinity, so this probability is $1-F(0)$. The left panel of @fig-truncated-normal illustrates this for a Normal distribution with mean 20 and standard deviation 40, truncated to positive values.
+
+To generate draws, we can use inverse-transform sampling from @sec-simulation. The values between $a$ and $b$ correspond to cumulative probabilities between $F(a)$ and $F(b)$. We therefore need only draw a cumulative probability from that interval and apply the original quantile function.
+
+To see why, consider the CDF of the truncated distribution. For $a<x<b$, it is
+$$
+G(x) = P(X \le x \mid a < X < b) = \frac{\int_a^x f(u)\,du}{F(b) - F(a)} = \frac{F(x) - F(a)}{F(b) - F(a)}.
+$$
+The numerator is the area under $f$ between $a$ and $x$, which is the difference $F(x)-F(a)$ of two cumulative probabilities, as in @fig-cdf-areas. Inverse-transform sampling draws $U\sim\text{Unif}(0,1)$ and solves $G(x)=U$. Rearranging gives
+$$
+F(x) = F(a) + U\,\{F(b) - F(a)\}, \qquad \text{so that} \qquad x = F^{-1}\!\big(F(a) + U\,\{F(b) - F(a)\}\big).
+$$
+The argument of $F^{-1}$ is uniform between $F(a)$ and $F(b)$. Thus, to draw from the truncated distribution, we draw a uniform number between these two cumulative probabilities and apply the quantile function of the original distribution. The middle panel of @fig-truncated-normal illustrates this construction.
+
+The function below implements this method for a Normal distribution. It uses upper-tail probabilities, $1-F$, through the `lower.tail = FALSE` option of `pnorm()` and `qnorm()`. This produces the same truncated distribution but avoids a numerical problem. When the interval lies far in the upper tail, $F(a)$ can be so close to one that R rounds it to one, whereas $1-F(a)$ remains a small number that R can represent accurately. In our sampler, this occurs for participants with a small Exponential part, for whom zero can lie more than eight standard deviations above the mean of the full conditional.
+
+```{r}
+r_truncated_normal <- function(n, mean, sd, lower = -Inf, upper = Inf) {
+  p_lower <- pnorm(lower, mean, sd, lower.tail = FALSE)   # 1 - F(lower)
+  p_upper <- pnorm(upper, mean, sd, lower.tail = FALSE)   # 1 - F(upper)
+  u <- runif(n, min = p_upper, max = p_lower)
+  qnorm(u, mean, sd, lower.tail = FALSE)
+}
+
+set.seed(1953)
+x <- r_truncated_normal(10000, mean = 20, sd = 40, lower = 0)
+c(smallest = min(x), mean = mean(x))
+```
+
+```{r}
+#| label: fig-truncated-normal
+#| echo: false
+#| fig-cap: "A Normal distribution with mean 20 and standard deviation 40, truncated to positive values. Left: the Normal density (dashed), its part above zero (gray area), and the truncated density (purple), which is the Normal density above zero divided by the gray area. Middle: the Normal CDF $F$. The positive values (purple segment on the horizontal axis) have cumulative probabilities between $F(0)$ and one (purple segment on the vertical axis). The gray path leads from the cumulative probability $0.8$ to the value $F^{-1}(0.8)$. Right: 10,000 draws from the truncated distribution, with the truncated density."
+#| fig-width: 7.5
+#| fig-height: 2.45
+p_above <- pnorm(0, 20, 40, lower.tail = FALSE)
+d_truncated <- function(x) if_else(x > 0, dnorm(x, 20, 40) / p_above, NA_real_)
+x_08 <- qnorm(0.8, 20, 40)
+p_density <- ggplot(tibble(x = c(-110, 150)), aes(x)) +
+  stat_function(fun = dnorm, args = list(mean = 20, sd = 40), geom = "area",
+                xlim = c(0, 150), fill = "gray80") +
+  stat_function(fun = dnorm, args = list(mean = 20, sd = 40), linetype = "dashed", color = "gray30") +
+  stat_function(fun = d_truncated, xlim = c(0.01, 150), color = "#552E6B", linewidth = 1) +
+  labs(x = "x", y = "Density")
+p_cdf <- ggplot(tibble(x = c(-110, 150)), aes(x)) +
+  stat_function(fun = pnorm, args = list(mean = 20, sd = 40), color = "gray30") +
+  annotate("segment", x = -110, xend = x_08, y = 0.8, yend = 0.8, color = "gray50",
+           arrow = arrow(length = unit(0.06, "inches"))) +
+  annotate("segment", x = x_08, xend = x_08, y = 0.8, yend = 0, color = "gray50",
+           arrow = arrow(length = unit(0.06, "inches"))) +
+  annotate("segment", x = -110, xend = -110, y = 1 - p_above, yend = 1, color = "#552E6B", linewidth = 2) +
+  annotate("segment", x = 0, xend = 150, y = 0, yend = 0, color = "#552E6B", linewidth = 2) +
+  scale_y_continuous(breaks = c(0, round(1 - p_above, 2), 0.8, 1)) +
+  coord_cartesian(xlim = c(-110, 150), ylim = c(0, 1), expand = FALSE) +
+  labs(x = "x", y = "F(x)")
+p_draws <- ggplot(tibble(x), aes(x)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 10, boundary = 0,
+                 fill = "#ECECEC", color = "white") +
+  stat_function(fun = d_truncated, xlim = c(0.01, 150), color = "#552E6B", linewidth = 1) +
+  coord_cartesian(xlim = c(-110, 150)) +
+  labs(x = "x", y = "Density")
+patchwork::wrap_plots(p_density, p_cdf, p_draws, nrow = 1)
+```
+
+All draws are positive, and their histogram follows the truncated density in the right panel of @fig-truncated-normal.
+
+#### Completing the Gibbs sampler
+
+The Gibbs sampler now cycles through four updates. First, we draw the Exponential parts of all trials from their truncated Normal full conditionals. Given these parts, the Normal parts $x_i=y_i-e_i$ are known, so we update $\mu$ and $\sigma^2$ using the familiar Normal-model conditionals. Finally, we update $\tau$ from its Inverse-Gamma conditional.
+
+```{r}
+gibbs_exgauss <- function(init, n_iter, y, prior_mean = 500, prior_sd = 200,
+                          a = 2, b_sigma = 100^2, b_tau = 100) {
+  n <- length(y)
+  mu <- init[1]
+  sigma2 <- init[2]
+  tau <- init[3]
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = 3)
+
+  for (t in seq_len(n_iter)) {
+    m_e <- y - mu - sigma2 / tau                  # 1. update the Exponential parts
+    e <- r_truncated_normal(n, mean = m_e, sd = sqrt(sigma2), lower = 0)
+    x <- y - e                                    #    the Normal parts
+
+    v <- 1 / (1 / prior_sd^2 + n / sigma2)        # 2. update mu
+    m <- v * (prior_mean / prior_sd^2 + sum(x) / sigma2)
+    mu <- rnorm(1, mean = m, sd = sqrt(v))
+
+    sigma2 <- 1 / rgamma(1, shape = a + n / 2,    # 3. update sigma2
+                         rate = b_sigma + 0.5 * sum((x - mu)^2))
+    tau <- 1 / rgamma(1, shape = a + n,           # 4. update tau
+                      rate = b_tau + sum(e))
+    draws[t, ] <- c(mu, sigma2, tau)              # record
+  }
+
+  colnames(draws) <- c("mu", "sigma2", "tau")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+
+set.seed(1953)
+fit_c03 <- gibbs_exgauss(init = c(500, 100^2, 100), n_iter = 20000, y = rt_c03)
+fit_c01 <- gibbs_exgauss(init = c(500, 100^2, 100), n_iter = 20000, y = rt_c01)
+exgauss_draws <- bind_rows(c03 = fit_c03$draws, c01 = fit_c01$draws,
+                           .id = "participant") |>
+  filter(iteration > 1000) |>
+  mutate(sigma = sqrt(sigma2))
+exgauss_draws |>
+  group_by(participant) |>
+  summarize(across(c(mu, sigma, tau), list(mean = mean, sd = sd)))
+```
+
+```{r}
+#| label: stan-exgauss
+#| cache: true
+#| cache.extra: !expr list(rt_c03, rt_c01)
+#| include: false
+# The same model in Stan, which has the ex-Gaussian density built in, as a check.
+stan_exgauss <- "
+data {
+  int<lower=1> N;
+  vector[N] y;
+}
+parameters {
+  real mu;
+  real<lower=0> sigma2;
+  real<lower=0> tau;
+}
+model {
+  mu ~ normal(500, 200);
+  sigma2 ~ inv_gamma(2, 10000);
+  tau ~ inv_gamma(2, 100);
+  y ~ exp_mod_normal(mu, sqrt(sigma2), 1 / tau);
+}
+"
+model_exgauss <- stan_model(model_code = stan_exgauss)
+stan_exgauss_means <- function(y) {
+  fit <- sampling(model_exgauss, data = list(N = length(y), y = y),
+                  chains = 4, iter = 2000, seed = 1953, refresh = 0)
+  draws <- rstan::extract(fit)
+  c(mu = mean(draws$mu), sigma = mean(sqrt(draws$sigma2)), tau = mean(draws$tau))
+}
+
+stan_c03 <- stan_exgauss_means(rt_c03)
+stan_c01 <- stan_exgauss_means(rt_c01)
+```
+
+As a check, we fitted the same ex-Gaussian model in Stan, which has the ex-Gaussian density built in and requires no added unknowns. Stan gives posterior means of `r sprintf("%.0f", stan_c03["mu"])`, `r sprintf("%.0f", stan_c03["sigma"])`, and `r sprintf("%.0f", stan_c03["tau"])` ms for $\mu$, $\sigma$, and $\tau$ of participant c03, and of `r sprintf("%.0f", stan_c01["mu"])`, `r sprintf("%.0f", stan_c01["sigma"])`, and `r sprintf("%.0f", stan_c01["tau"])` ms for participant c01, in agreement with the table.
+
+@fig-exgauss-fit shows the response times of the two participants with the ex-Gaussian densities evaluated at the posterior means from the Gibbs sampler. The Normal parts of the two participants have similar means. Participant c01 has the longer right tail, and a posterior mean of $\tau$ that is about twice that of participant c03.
+
+```{r}
+#| label: fig-exgauss-fit
+#| echo: false
+#| fig-cap: "Response times of two participants on correct go trials with easy motion (histograms), with the ex-Gaussian density at the posterior means of $\\mu$, $\\sigma$, and $\\tau$ from the Gibbs sampler (purple)."
+#| fig-height: 3
+d_exgauss <- function(x, mu, sigma, tau) {
+  exp(mu / tau + sigma^2 / (2 * tau^2) - x / tau) *
+    pnorm((x - mu) / sigma - sigma / tau) / tau
+}
+exgauss_means <- exgauss_draws |>
+  group_by(participant) |>
+  summarize(across(c(mu, sigma, tau), mean))
+fitted_density <- exgauss_means |>
+  reframe(rt_ms = seq(200, 1900, length.out = 400),
+          density = d_exgauss(rt_ms, mu, sigma, tau), .by = participant)
+go_easy |>
+  filter(participant %in% c("c03", "c01")) |>
+  ggplot(aes(rt_ms)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = 50, boundary = 0,
+                 fill = "#ECECEC", color = "white") +
+  geom_line(data = fitted_density, aes(y = density), color = "#552E6B", linewidth = 1) +
+  facet_wrap(~ factor(participant, levels = c("c03", "c01")),
+             labeller = as_labeller(c(c03 = "Participant c03", c01 = "Participant c01"))) +
+  labs(x = "Response time (ms)", y = "Density")
+```
+
+The sampler has no proposal and no step size, and every step is an exact draw from a full conditional. Its effective sample sizes are nevertheless small:
+
+```{r}
+exgauss_draws |>
+  group_by(participant) |>
+  summarize(draws = n(), across(c(mu, sigma, tau), ess_basic))
+```
+
+We return to these numbers in @sec-gibbs-missing-information.
+
+The parts that we added here have a meaning in the model. Unknowns can also be added solely to simplify sampling. For example, @damien2001sampling use an additional uniform variable to sample from a truncated Normal distribution, after which both full conditionals are uniform distributions. Exercise 9.7 applies data augmentation to a regression model for a binary outcome [@albert1993bayesian].
+
+## When Gibbs mixes poorly {#sec-gibbs-mixing}
+
+Gibbs sampling has no step size to get wrong, but it can still mix slowly. Its weakness is the one we saw in @fig-gibbs-zigzag, where each update moves parallel to one of the axes. When the target is a long, thin, tilted ridge, the full conditional of every coordinate is narrow, and the chain moves along the ridge in small steps even though every draw is exact.
+
+The problem is the dependence between successive draws. When two parameters are strongly correlated, the current value of one restricts the values that can be drawn for the other. The new draw therefore tends to resemble the previous one, and this dependence carries over from one iteration to the next. For the bivariate Normal, the conditional standard deviation is $\sqrt{1-\rho^2}$, and the lag-1 autocorrelation of each coordinate is $\rho^2$ (Exercise 9.3), which is `r round(0.99^2, 2)` for $\rho=0.99$. In the diabetes regression, the effective sample sizes of `tc` and `ldl` were a small fraction of those of the other coefficients for the same reason.
+
+There is no step size that we can change to repair this. Instead, we can change which parameters are drawn together or which parameters a draw conditions on.
+
+### Blocking
+
+One remedy is to draw correlated parameters **together**. When two parameters are updated separately, each new draw is restricted by the current value of the other. Drawing them jointly removes this restriction. The new pair can lie anywhere along the ridge, and the chain no longer takes small steps parallel to the axes.
+
+This is called **blocking**. Instead of updating $\theta_1$ and $\theta_2$ separately, we draw them jointly from $f(\theta_1, \theta_2 \mid \boldsymbol{\theta}_{-\{1,2\}})$. The draw still conditions on the parameters outside the block, but it no longer depends on the previous values of the parameters within the block. Every Gibbs sampler can be viewed as a blocked Gibbs sampler with blocks of size one.
+
+In the bivariate Normal, the block would contain both parameters. Each iteration would then be an independent draw from the joint distribution, which is what `mvtnorm::rmvnorm()` does. The correlation between the two parameters remains in the draws, but the autocorrelation between successive draws disappears.
+
+For the regression, it is standard to treat all of $\boldsymbol{\beta}$ as one block. The derivation is like the one for $\beta_j$, but with vectors and matrices in place of scalars. It gives [@gelman2013bayesian, Ch. 14]
+$$
+\boldsymbol{\beta} \mid \sigma^2, y \sim \text{N}_p(\mathbf{m}, \mathbf{V}), \qquad
+\mathbf{V} = \left( \frac{X^\top X}{\sigma^2} + \frac{1}{\tau^2} I \right)^{-1}, \qquad
+\mathbf{m} = \mathbf{V}\, \frac{X^\top y}{\sigma^2}.
+$$
+One iteration draws the whole coefficient vector from this multivariate Normal, then $\sigma^2$ from its Inverse-Gamma conditional.
+
+```{r}
+gibbs_regression_blocked <- function(init, n_iter, y, X, tau2 = 100, a = 2, b = 1) {
+  n <- nrow(X)
+  p <- ncol(X)
+  sigma2 <- init[p + 1]
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = p + 1)
+  XtX <- crossprod(X)
+  Xty <- crossprod(X, y)
+
+  for (t in seq_len(n_iter)) {
+    V <- solve(XtX / sigma2 + diag(1 / tau2, p))            # beta | sigma2, y, as one block
+    m <- V %*% Xty / sigma2
+    beta <- as.vector(mvtnorm::rmvnorm(1, mean = m, sigma = V))
+    resid <- as.vector(y - X %*% beta)
+    sigma2 <- 1 / rgamma(1, shape = a + n / 2, rate = b + 0.5 * sum(resid^2))
+    draws[t, ] <- c(beta, sigma2)
+  }
+
+  colnames(draws) <- c(colnames(X), "sigma2")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = NULL
+  )
+}
+
+set.seed(1953)
+fit_blocked <- gibbs_regression_blocked(init = c(rep(0, p), var(y)), n_iter = 5000, y = y, X = X)
+```
+
+```{r}
+#| label: fig-blocking
+#| echo: false
+#| fig-cap: "Effective sample size of each regression coefficient, out of 4,500 draws, for the coefficient-wise Gibbs sampler and for the blocked sampler that draws all ten coefficients at once. Blocking removes the slow mixing of the correlated serum measurements."
+#| fig-height: 3
+blocked_coefs <- fit_blocked$draws |> filter(iteration > 500) |> select(all_of(colnames(X)))
+
+bind_rows(
+  gibbs_coefs |> summarize(across(everything(), ess_basic)) |> mutate(sampler = "Coefficient-wise"),
+  blocked_coefs |> summarize(across(everything(), ess_basic)) |> mutate(sampler = "Blocked")
+) |>
+  pivot_longer(-sampler, names_to = "predictor", values_to = "ess") |>
+  mutate(predictor = factor(predictor, levels = levels(forest$predictor))) |>
+  ggplot(aes(ess, predictor, color = sampler)) +
+  geom_point(size = 2) +
+  scale_color_manual(values = c("Coefficient-wise" = "#552E6B", "Blocked" = "#EF6C00"), name = NULL) +
+  labs(x = "Effective sample size", y = NULL)
+```
+
+The blocked sampler gives an effective sample size near the number of draws for every coefficient, at the cost of one $10 \times 10$ matrix inversion per iteration. Whether the extra work is worthwhile depends on the number of predictors and the strength of the correlations. For ten predictors, the extra work is small and the improvement is large.
+
+### Marginalizing
+
+**Marginalizing** addresses the same problem by changing what a draw conditions on. A full conditional can be narrow because it conditions on parameters that are strongly correlated with the parameter being updated. If we integrate out some of those parameters, the resulting conditional distribution can be wider. A draw from this distribution no longer depends on their current values, so the chain can make larger changes.
+
+Suppose there are four parameters. If we can integrate $\theta_3$ and $\theta_4$ out of the target, we can draw $\theta_1$ from $f(\theta_1\mid\theta_2)$ instead of from $f(\theta_1\mid\theta_2,\theta_3,\theta_4)$. The new value of $\theta_1$ no longer depends on the current values of $\theta_3$ and $\theta_4$. This can reduce the autocorrelation between successive draws of $\theta_1$. The distribution $f(\theta_1\mid\theta_2)$ is the full conditional of $\theta_1$ in the marginal distribution of $(\theta_1,\theta_2)$.
+
+If we want draws from the original joint distribution, we must also draw the parameters that were integrated out. We do this after drawing $\theta_1$, using their conditional distribution given the new value of $\theta_1$ and the current value of $\theta_2$. Together, these two steps produce a joint draw of $(\theta_1,\theta_3,\theta_4)$ conditional on $\theta_2$. This is sampling by composition, as in @sec-joint-draws. Marginalizing can therefore achieve the effect of blocking without requiring us to draw the entire block from a single multivariate distribution.
+
+The bivariate Normal shows the advantage. When $\theta_1$ and $\theta_2$ are strongly correlated, drawing $\theta_1$ conditional on the current $\theta_2$ produces a value close to its previous one. But integrating $\theta_2$ out leaves the marginal distribution of $\theta_1$, which is standard Normal. We can draw $\theta_1$ from this distribution without reference to the previous state, then draw $\theta_2$ conditional on the new $\theta_1$. Each pair is now an independent draw from the joint distribution, even when $\rho=0.99$:
+
+```{r}
+set.seed(1953)
+rho <- 0.99
+fit_conditional <- gibbs_bvn(init = c(0, 0), n_iter = 10000, rho = rho)
+theta_1 <- rnorm(10000)                                                # theta_1 from its marginal
+theta_2 <- rnorm(10000, mean = rho * theta_1, sd = sqrt(1 - rho^2))    # theta_2 | theta_1
+c(gibbs = ess_basic(fit_conditional$draws$theta_1), marginalized = ess_basic(theta_1))
+```
+
+Whether we can integrate out a parameter analytically depends on the model. In Chapter 12 (Bayesian Model Averaging), the regression coefficients are integrated out of the posterior, and the sampler updates only the indicators that say which predictors are in the model.
+
+### Reparameterizing
+
+A third possibility is to change the variables in which we sample. This is called **reparameterizing**. The posterior distribution does not change, but the new variables can depend less on each other, so that successive Gibbs draws are less correlated.
+
+For example, centering a predictor removes the posterior correlation between its slope and the intercept in the usual Normal regression model. We have already seen such a change of variables for the bivariate Normal. In @sec-change-of-variables, we built the correlated pair from two independent standard Normal variables, with $\theta_1 = z_1$ and $\theta_2 = \rho z_1 + \sqrt{1-\rho^2}\,z_2$. Inverting this construction gives $z_1 = \theta_1$ and $z_2 = (\theta_2 - \rho\theta_1)/\sqrt{1-\rho^2}$. In these coordinates, the target with $\rho=0.99$ is a pair of independent standard Normal variables. Gibbs sampling can then update each coordinate without being constrained by the current value of the other, and we transform the draws back to $(\theta_1, \theta_2)$.
+
+### Missing information {#sec-gibbs-missing-information}
+
+The ex-Gaussian sampler of @sec-gibbs-unknowns draws every unknown from its full conditional, yet its effective sample sizes were a small fraction of the number of draws. The problem is the dependence between the parameters and the Exponential parts that we added.
+
+Consider the mean $\mu$. If we knew the Exponential part $e_i$ of every response time, we would also know the Normal part $x_i=y_i-e_i$. We could then estimate $\mu$ from an ordinary Normal sample, with a posterior standard deviation close to $\sigma/\sqrt{n}$. But we only observe the sums $y_i$. We do not know how much of each response time came from the Normal part and how much came from the Exponential part. This uncertainty about the parts adds uncertainty about $\mu$, making its marginal posterior wider.
+
+The Gibbs sampler does not draw $\mu$ from this wider posterior. Instead, it draws $\mu$ conditional on the current Exponential parts, from a much narrower distribution. The parts are then updated conditional on the current parameters, and the next draw of $\mu$ depends on those updated parts. Each iteration therefore changes $\mu$ by relatively little, even though its marginal posterior covers a much wider range. This is the same problem we encountered with strongly correlated parameters. Narrow conditional distributions produce slow movement through a wider marginal distribution.
+
+We can quantify how much uncertainty about $\mu$ comes from not knowing the Exponential parts. By the law of total variance,
+$$
+\underbrace{\text{Var}(\mu \mid y)}_{\text{Total posterior variance}}
+=
+\underbrace{E\!\left[\text{Var}(\mu \mid e,y) \mid y\right]}_{\text{Variance with the parts known}}
++
+\underbrace{\text{Var}\!\left(E[\mu \mid e,y] \mid y\right)}_{\text{Variance due to the unknown parts}}.
+$$
+The first term measures the posterior uncertainty that remains if the Exponential parts are known. The second measures the additional uncertainty caused by not knowing them. The **fraction of missing information** [@dempster1977maximum; @liu1994covariance] is the proportion of the total variance attributable to this second term:
+$$
+\text{Fraction of missing information}
+=
+\frac{\text{Var}\!\left(E[\mu \mid e,y] \mid y\right)}
+{\text{Var}(\mu \mid y)}
+=
+1-
+\frac{E\!\left[\text{Var}(\mu \mid e,y) \mid y\right]}
+{\text{Var}(\mu \mid y)}.
+$$
+A fraction close to zero means that knowing the Exponential parts would hardly reduce our uncertainty about $\mu$. A fraction close to one means that most of this uncertainty comes from not knowing the parts.
+
+We approximate the first term of the decomposition by the posterior mean of $\sigma^2/n$, and estimate the total posterior variance from the Gibbs draws of $\mu$. The function below computes the resulting fraction of missing information and the lag-1 autocorrelation of $\mu$:
+
+```{r}
+missing_information <- function(draws, n) {
+  tibble(sd_parts_known = sqrt(mean(draws$sigma2) / n),
+         sd_posterior = sd(draws$mu),
+         fraction_missing = 1 - sd_parts_known^2 / sd_posterior^2,
+         autocorrelation = acf(draws$mu, lag.max = 1, plot = FALSE)$acf[2])
+}
+draws_c03 <- filter(exgauss_draws, participant == "c03")
+draws_c01 <- filter(exgauss_draws, participant == "c01")
+missing_c03 <- missing_information(draws_c03, n = length(rt_c03))
+missing_c01 <- missing_information(draws_c01, n = length(rt_c01))
+bind_rows(c03 = missing_c03, c01 = missing_c01, .id = "participant")
+```
+
+For participant c01, the posterior standard deviation of $\mu$ would be about `r sprintf("%.0f", missing_c01$sd_parts_known)` ms if the parts were known, compared with `r sprintf("%.0f", missing_c01$sd_posterior)` ms when they are unknown. The conditional distribution used in each Gibbs update is therefore much narrower than the marginal posterior that the sampler must explore.
+
+The estimated fraction of missing information is `r sprintf("%.0f", 100 * missing_c01$fraction_missing)`% for participant c01 and `r sprintf("%.0f", 100 * missing_c03$fraction_missing)`% for participant c03.
+
+The fraction of missing information is closely related to the autocorrelation of the Gibbs sampler. Consider a sampler that alternates between drawing all Exponential parts and drawing all parameters as one block. Given the Exponential parts that are drawn between two successive draws of $\mu$, those two draws are independent, and in a stationary chain each has the conditional distribution of $\mu$ given these parts. The law of total covariance splits their covariance into the average of their conditional covariance, which is zero, and the covariance of their conditional means, which is the variance of $E[\mu \mid e,y]$:
+$$
+\text{Cov}(\mu^{(t)},\mu^{(t+1)}\mid y)
+=
+\text{Var}\!\left(E[\mu \mid e,y] \mid y\right).
+$$
+Dividing by the marginal posterior variance shows that the lag-1 autocorrelation equals the fraction of missing information [@liu1994covariance]. Our sampler updates the three parameters separately rather than as one block, and we approximate the conditional variance of $\mu$ by $\sigma^2/n$, so the equality holds only approximately. @fig-missing-information compares the two quantities for all 53 participants.
+
+```{r}
+#| label: fig-missing-information
+#| echo: false
+#| fig-cap: "The lag-1 autocorrelation of $\\mu$ in the ex-Gaussian sampler against the fraction of missing information about $\\mu$, for each of the 53 participants (5,000 draws after 1,000 discarded iterations). The two participants of the text are purple. On the dashed diagonal, the two quantities are equal."
+#| fig-height: 3.3
+#| out-width: "60%"
+set.seed(1953)
+missing_all <- go_easy |>
+  group_by(participant) |>
+  group_modify(\(trials, key) {
+    fit <- gibbs_exgauss(init = c(500, 100^2, 100), n_iter = 6000, y = trials$rt_ms)
+    missing_information(filter(fit$draws, iteration > 1000), nrow(trials))
+  }) |>
+  ungroup() |>
+  mutate(in_text = participant %in% c("c03", "c01"))
+ggplot(missing_all, aes(fraction_missing, autocorrelation)) +
+  geom_abline(linetype = "dashed", color = "gray50") +
+  geom_point(data = filter(missing_all, !in_text), color = "gray55", size = 1.8, alpha = 0.8) +
+  geom_point(data = filter(missing_all, in_text), color = "#552E6B", size = 2.6) +
+  geom_text(data = filter(missing_all, in_text), aes(label = participant),
+            color = "#552E6B", nudge_x = -0.014, nudge_y = 0.014, size = 3.2) +
+  coord_equal() +
+  labs(x = "Fraction of missing information", y = "Lag-1 autocorrelation")
+```
+
+The more strongly a parameter depends on the added unknowns, the more slowly the augmented Gibbs sampler may move through its marginal posterior. One remedy is to integrate the added unknowns out again. For the ex-Gaussian model, this returns us to the posterior of the three parameters, whose density contains the Normal CDF. Its full conditionals are no longer distributions that we can draw from directly, so we would need the Metropolis updates of Chapter 10 (Metropolis-within-Gibbs).
+
+Another possibility is to change the augmentation itself. Exercise 9.6 uses the Exponential parts divided by $\tau$, which allows $\mu$ and $\tau$ to be drawn as one block. Neither approach is guaranteed to produce more effective draws per second of computing time, so the samplers must be compared on the data at hand.
+
+::: {.quiz title="Quiz yourself!"}
+A Gibbs sampler for a regression with two predictors mixes very slowly for the two slopes, and a colleague suggests running it ten times longer. Name two alternatives that attack the cause rather than the symptom.
+:::
+## Chapter summary
+
+In this chapter you learned to break a multivariate sampling problem into a cycle of one-dimensional ones, and to treat every unknown of a model in the same way.
+
+- The **full conditional** of $\theta_j$ is proportional to the joint density as a function of $\theta_j$ alone. To derive it, drop every factor that does not involve $\theta_j$ and recognize the kernel that remains.
+- The **Gibbs sampler** cycles through the parameters and draws each from its full conditional given the latest values of the others. There is no proposal, no acceptance step, and nothing to tune.
+- A Gibbs update is a **Metropolis–Hastings update** whose proposal is the full conditional, and its acceptance probability is one. This is why Gibbs works. Each update leaves the target invariant, and so does a cycle of updates, although a cycle in a fixed order is generally not reversible.
+- For the **Normal model** with unknown mean and variance, the full conditionals are Normal and Inverse-Gamma. For **linear regression** with Normal priors, each coefficient's conditional is Normal and the variance's is Inverse-Gamma. Both hand-written samplers agree with Stan.
+- A prior is **conditionally conjugate** when the full conditional of its parameter belongs to the family of the prior. A full conditional is the posterior of a model with a single unknown, so that models that are not conjugate as a whole can have conditionally conjugate priors.
+- A **Gibbs step needs** a way to draw from the full conditional: a generator for a known family, a transformation of draws, the inverse CDF, or rejection sampling. If none is available, any update that leaves the full conditional invariant can be used in its place, such as a Metropolis step.
+- A **truncated** distribution is a distribution restricted to an interval. Inside the interval, its density is the original density divided by the probability of the interval. We draw from it with a uniform number between the cumulative probabilities of the two ends of the interval, to which we apply the original quantile function.
+- Every unknown of a model has a full conditional, whether it is a parameter of the likelihood or not. In a **multilevel model**, the group means have Normal full conditionals in which the distribution of the group means takes the role of the prior. The posterior means of groups with few observations are pulled toward the overall mean. **Data augmentation** adds unknowns to a model to make the full conditionals simple. The draws of the parameters alone are draws from their marginal posterior. With the Exponential parts of the response times added, all full conditionals of the ex-Gaussian model are Normal, truncated Normal, or Inverse-Gamma distributions.
+- Gibbs **mixes poorly** when parameters are strongly correlated in the posterior, because it can only move parallel to the axes. **Blocking** draws correlated parameters together, **marginalizing** integrates parameters out of a draw, and reparameterizing removes the correlation.
+- A sampler with data augmentation is slow when the added unknowns hold most of the information about a parameter. The lag-1 autocorrelation of the parameter is then close to its **fraction of missing information**, the share of the posterior variance of the parameter that is due to not knowing the added unknowns.
+
+## Quiz answers
+
+**Quiz 1.** The next $\theta_1$ is drawn from $\text{N}(0.9 \times 2, 1 - 0.81) = \text{N}(1.8, 0.19)$. Given the new value $\theta_1 = 1.5$, the next $\theta_2$ is drawn from $\text{N}(0.9 \times 1.5, 0.19) = \text{N}(1.35, 0.19)$. Note that the second draw conditions on the *new* $\theta_1$, not on the old value of one.
+
+**Quiz 2.** Only the full conditional of the variance changes. The conditional of $\mu$ given $\sigma$ is Normal regardless of what prior $\sigma$ has, because the prior on $\sigma$ is a constant when $\sigma$ is held fixed. The conditional of $\sigma$ becomes proportional to $\sigma^{-n} \exp\{-\sum_i (y_i - \mu)^2 / (2\sigma^2) - \sigma\}$, which is not a standard distribution, so the Gibbs sampler can no longer be used as it stands. Chapter 10 (Metropolis-within-Gibbs) replaces the draw of $\sigma$ by a Metropolis step and keeps the Gibbs step for $\mu$.
+
+**Quiz 3.** For an artist without songs, $n_j = 0$, and the full conditional of the artist mean reduces to $\text{N}(\mu, \sigma_\mu^2)$, the distribution of the artist means at the current values of $\mu$ and $\sigma_\mu^2$. The data say nothing about this artist in particular. Over the iterations, the draws are draws from the posterior distribution of the mean popularity of an artist about whom we know only that they belong to the same population of artists.
+
+**Quiz 4.** Draw the two slopes as one block from their joint Normal conditional, as `gibbs_regression_blocked()` does. Or reparameterize to reduce their posterior correlation, for instance by centering or orthogonalizing the two predictors. Running longer eventually works but scales badly, since the effective sample size per iteration stays as low as it was.
+
+## Exercises
+
+### Conceptual exercises
+
+::: {.exercise}
+**Exercise 9.1 (Reading off full conditionals)**
+
+A joint density is given, up to a constant, by
+$$
+f(\theta_1, \theta_2) \propto \exp\!\left\{ -\tfrac{1}{2} \left( \theta_1^2 + 2\theta_2^2 - \theta_1\theta_2 - 4\theta_2 \right) \right\}.
+$$
+
+a. Derive the full conditional of $\theta_1$ given $\theta_2$ and name its distribution.
+b. Derive the full conditional of $\theta_2$ given $\theta_1$ and name its distribution.
+c. Write out one iteration of the Gibbs sampler for this target, starting from $(\theta_1, \theta_2) = (0, 0)$, in terms of the random numbers it draws.
+:::
+
+::: {.exercise}
+**Exercise 9.2 (Old values versus new values)**
+
+A student implements the bivariate Normal Gibbs sampler but draws both coordinates from the *previous* state: $\theta_1^{(t+1)} \sim f(\theta_1 \mid \theta_2^{(t)})$ and $\theta_2^{(t+1)} \sim f(\theta_2 \mid \theta_1^{(t)})$.
+
+a. Explain why the argument of the "Why Gibbs works" box does not apply to this scheme.
+b. Show that under this scheme $\theta_1^{(t+1)}$ and $\theta_2^{(t+1)}$ are conditionally independent given $\boldsymbol{\theta}^{(t)}$, and argue that the stationary correlation between them cannot equal $\rho$ when $\rho \neq 0$.
+:::
+
+::: {.exercise}
+**Exercise 9.3 (Correlation and autocorrelation)**
+
+For the bivariate Normal Gibbs sampler with correlation $\rho$, show that the lag-1 autocorrelation of the $\theta_1$ chain, at stationarity, equals $\rho^2$. (Hint: $\theta_1^{(t+1)} = \rho\theta_2^{(t)} + \text{noise}$ and $\theta_2^{(t)} = \rho\theta_1^{(t)} + \text{noise}$, with independent noise terms.) Then use the approximation $\text{ESS} \approx n\,(1 - \rho^2)/(1 + \rho^2)$ for a chain with geometrically decaying autocorrelation to estimate how many iterations are needed for an effective sample size of 1,000 when $\rho = 0.99$.
+:::
+
+### Practical exercises
+
+::: {.exercise}
+**Exercise 9.4 (Random scan)**
+
+Modify `gibbs_bvn()` so that each iteration updates *one* coordinate chosen uniformly at random, rather than both in a fixed order.
+
+a. Run both versions with $\rho = 0.9$ for 20,000 iterations and compare the effective sample size of $\theta_1$. Which is better per iteration, and which per coordinate update?
+b. Explain why the random-scan chain is reversible while the fixed-order chain is not.
+:::
+
+::: {.exercise}
+**Exercise 9.5 (A discrete target: the Ising model)**
+
+Nothing in the Gibbs sampler requires the variables to be continuous. The **Ising model** describes $p$ binary variables $x_i \in \{-1, +1\}$ with joint probability
+$$
+f(\mathbf{x}) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^p \mu_i x_i + \sum_{i < j} \sigma_{ij}\, x_i x_j \right).
+$$
+The $\mu_i$ are **thresholds** that make $x_i = +1$ more or less likely on its own, and the $\sigma_{ij}$ are pairwise **interactions**. A positive $\sigma_{ij}$ means that $x_i$ and $x_j$ tend to take the same value. The normalizing constant $Z$ is a sum over all $2^p$ configurations. The model is used in the network approach to psychopathology, where each variable is a symptom.
+
+a. Hold all variables except $x_i$ fixed. Show that $f(x_i = +1 \mid \mathbf{x}_{-i}) = 1/(1 + e^{-2h_i})$ with $h_i = \mu_i + \sum_{j \neq i} \sigma_{ij} x_j$, where $\sigma_{ji} = \sigma_{ij}$.
+b. Write a function `gibbs_ising(init, n_iter, mu, sigma)` that visits the variables in turn, computes $h_i$, and sets $x_i=+1$ with the probability of part a and $x_i=-1$ otherwise. Let it return its draws in the same format as `gibbs_bvn()`.
+c. Run your sampler for 20,000 iterations on the five-variable network below, starting from all variables at $+1$. Compare the mean of each variable with its exact mean, which you can compute by enumerating all $2^5$ configurations.
+d. Explain why the exact calculation of part c is not feasible for $p=50$ variables, and why the Gibbs sampler still is.
+
+```{r}
+#| eval: false
+mu_ising <- c(-0.5, 0.2, 0, 0.3, -0.2)
+sigma_ising <- matrix(0, 5, 5)
+sigma_ising[1, 2] <- sigma_ising[2, 1] <- 0.8
+sigma_ising[2, 3] <- sigma_ising[3, 2] <- 0.5
+sigma_ising[3, 4] <- sigma_ising[4, 3] <- -0.6
+sigma_ising[4, 5] <- sigma_ising[5, 4] <- 0.4
+sigma_ising[1, 5] <- sigma_ising[5, 1] <- 0.3
+```
+:::
+
+::: {.exercise}
+**Exercise 9.6 (Other unknowns for the ex-Gaussian model)**
+
+In the ex-Gaussian sampler of @sec-gibbs-unknowns, we added the Exponential parts $e_i$. Here, we add $w_i = e_i/\tau$ instead, which has an Exponential distribution with mean one. The model becomes
+$$
+y_i = \mu + \tau\,w_i + \varepsilon_i, \qquad \varepsilon_i \sim \text{N}(0, \sigma^2), \qquad w_i \sim \text{Exponential with mean one}.
+$$
+Given $w_1, \ldots, w_n$, this is a linear regression of the response times on $w$, with intercept $\mu$ and slope $\tau$. Give $\mu$ and $\tau$ independent $\text{N}(0, 1000^2)$ priors, with $\tau$ restricted to positive values, and keep the $\text{Inverse-Gamma}(2, 100^2)$ prior of $\sigma^2$.
+
+a. Show that the full conditional of $w_i$ is a Normal distribution with mean $(y_i - \mu)/\tau - \sigma^2/\tau^2$ and variance $\sigma^2/\tau^2$, restricted to $w_i > 0$.
+b. Explain why the full conditional of $(\mu, \tau)$ given $w$ and $\sigma^2$ is the bivariate Normal distribution of `gibbs_regression_blocked()`, with the columns of $X$ equal to a constant one and $w$, restricted to $\tau > 0$. Describe how to draw from it by rejection.
+c. Write `gibbs_exgauss_scaled(init, n_iter, y)` and run it for 20,000 iterations on the response times `rt_c01`, which the code below downloads. Compare the posterior means of $\mu$, $\sigma$, and $\tau$ with those of `gibbs_exgauss()`, noting that the two samplers use different priors.
+d. Compare the effective sample sizes of the three parameters under the two samplers. Is one of them better for every parameter?
+
+```{r}
+#| eval: false
+zip_file <- tempfile(fileext = ".zip")
+download.file("https://osf.io/download/s82p3/", zip_file, mode = "wb")
+unzip(zip_file, files = "data/data_BEESTS3-GF.RData", exdir = tempdir())
+load(file.path(tempdir(), "data", "data_BEESTS3-GF.RData"))
+
+rt_c01 <- datgf |>
+  filter(s == "c01", SS == "go", D == "easy", toupper(S) == R) |>
+  mutate(rt_ms = 1000 * RT) |>
+  pull(rt_ms)
+```
+:::
+
+::: {.exercise}
+**Exercise 9.7 (Probit regression by data augmentation)**
+
+Exercise 7.9 fitted a logistic regression of `distract` on `avoid` in the `ADHD` data of the `bgms` package. A **probit regression** uses the standard Normal CDF in place of the logistic function, $P(Y_i = 1) = \Phi(\beta_0 + \beta_1 x_i)$. The full conditionals of its coefficients are not distributions that we can draw from directly. @albert1993bayesian add one unknown $z_i$ for each child, with $z_i \sim \text{N}(\beta_0 + \beta_1 x_i, 1)$, and let $Y_i = 1$ when $z_i > 0$ and $Y_i = 0$ otherwise. Use independent $\text{N}(0, 2^2)$ priors on $\beta_0$ and $\beta_1$.
+
+a. Show that $P(z_i > 0) = \Phi(\beta_0 + \beta_1 x_i)$, so that the model with the added unknowns gives the probit regression for $Y_i$.
+b. Show that the full conditional of $z_i$ is the $\text{N}(\beta_0 + \beta_1 x_i, 1)$ distribution, restricted to $z_i > 0$ when $y_i = 1$ and to $z_i < 0$ when $y_i = 0$.
+c. Explain why the full conditional of $(\beta_0, \beta_1)$ given $z$ is the one of `gibbs_regression_blocked()`, with $z$ in place of the response, $\sigma^2 = 1$, and $\tau^2 = 4$.
+d. Write `gibbs_probit(init, n_iter, y, X)`. Draw the $z_i$ with `r_truncated_normal()` of @sec-gibbs-unknowns. Run it for 10,000 iterations and compare the posterior means of the coefficients with the estimates of `glm(distract ~ avoid, family = binomial(link = "probit"))`.
+e. Report the effective sample sizes of the two coefficients. Which unknowns hold the information that is missing?
+:::
+
+### Applied exercises
+
+::: {.exercise}
+**Exercise 9.8 (Bike rides in Washington)**
+
+The `bikes` data in the `bayesrules` package record the daily number of rides of a bike-sharing service along with weather variables. Regress `rides` on `temp_feel`, `humidity`, and `windspeed`. Standardize the three predictors, center the response, and fit the model without an intercept.
+
+a. Fit the model with `gibbs_regression()` and with `gibbs_regression_blocked()` for 5,000 iterations each, using $\tau = 1000$ and $a = 2$, $b = 1$. Compare the effective sample sizes.
+b. Report posterior medians and 95% intervals for the three slopes and interpret them in words.
+c. Add `temp_actual` as a fourth predictor. It is highly correlated with `temp_feel`. What happens to the effective sample sizes of the two temperature coefficients under each sampler, and why?
+:::
+
+::: {.exercise}
+**Exercise 9.9 (Missing ride counts)**
+
+Values can be missing from a data set in three ways [@rubin1976inference]. The distinction concerns what determines whether a value is missing:
+
+- **Missing completely at random (MCAR).** The probability of a missing value does not depend on any observed or unobserved values. For example, a counter fails on randomly selected days, regardless of the weather or number of rides.
+- **Missing at random (MAR).** The probability of a missing value may depend on observed variables, but not on the missing value itself once those variables are taken into account. For example, a counter fails more often on cold days. If temperature is recorded on every day, the missingness depends on an observed variable.
+- **Missing not at random (MNAR).** Even after accounting for the observed variables, the probability of a missing value still depends on the value that is missing. For example, a counter fails more often on days with unusually many rides, even after accounting for the weather.
+
+Under MCAR or MAR, we can ignore the missingness process when estimating the data model, provided that its parameters are not parameters of the data model and are independent of them in the prior distribution. The missing values can then be treated as additional unknowns and drawn from their full conditional distributions.
+
+Return to the `bikes` data of Exercise 9.8. Suppose the counter of the bike-sharing service failed on some days, and more often on cold days. The temperature was still recorded on every day. The code below removes the ride counts for the days when the counter failed:
+
+```{r}
+#| eval: false
+data(bikes, package = "bayesrules")
+set.seed(1953)
+temp <- as.numeric(scale(bikes$temp_feel))
+missing <- runif(nrow(bikes)) < plogis(-1 - 1.5 * temp)
+rides <- if_else(missing, NA, bikes$rides)
+X <- cbind(intercept = 1, temp = temp)
+```
+
+The model is the regression $\text{rides}_i \sim \text{N}(\beta_0 + \beta_1\,\text{temp}_i, \sigma^2)$, with the priors of `gibbs_regression_blocked()` and $\tau = 10^4$.
+
+a. Which of the three kinds of missingness does the code produce? Explain your answer.
+b. Treat the ride count of a day with a failed counter as an unknown. Which factors of the joint density contain it, and what is its full conditional?
+c. Copy `gibbs_regression_blocked()` to a new function `gibbs_regression_missing()`. Give it an argument `missing`, start the missing ride counts at the average of the observed counts, and add a step that draws them from their full conditional. In every iteration, also record the average of the 500 ride counts, observed and drawn. Run the sampler for 5,000 iterations.
+d. Report the posterior mean and a 95% interval of the average number of rides over the 500 days. Compare them with the average over the days with a working counter, `mean(rides, na.rm = TRUE)`, and with the average of the complete data, `mean(bikes$rides)`. Explain the differences.
+e. Fit the regression with `gibbs_regression_blocked()` to the days with a working counter only, and compare the posterior of $\beta_1$ with the one of part c. Explain why drawing the missing ride counts does not change what we learn about $\beta_1$.
+f. Suppose instead that the counter failed more often on days with unusually many rides, even after accounting for temperature. Which kind of missingness is this, and would the sampler of part c still give a good estimate of the average number of rides? You do not need to run it.
+:::
+

@@ -24,13 +24,15 @@ DEFAULT_BOOK = (Path.home() / "Library/CloudStorage/OneDrive-UvA/Teaching"
                 / "Computational Methods Book")
 
 PUBLIC_CHAPTERS = [
-    "01-probability-and-simulation.qmd",
-    "02-bayesian-inference-recap.qmd",
-    "03-markov-chains.qmd",
-    "04-diagnosing-markov-chains.qmd",
-    "05-metropolis.qmd",
-    "06-adaptive-metropolis.qmd",
-    "07-metropolis-hastings.qmd",
+    "01-probability.qmd",
+    "02-simulation.qmd",
+    "03-bayesian-inference-recap.qmd",
+    "04-markov-chains.qmd",
+    "05-diagnosing-markov-chains.qmd",
+    "06-metropolis.qmd",
+    "07-adaptive-metropolis.qmd",
+    "08-metropolis-hastings.qmd",
+    "09-gibbs-sampling.qmd",
 ]
 PUBLIC_APPENDICES = [
     "A-software-setup.qmd",
@@ -52,10 +54,10 @@ SHARED = [
 # Chapters that are not (yet) on the website. Update when a chapter goes online:
 # remove its entry here and add its file to PUBLIC_CHAPTERS and to _quarto.yml.
 ABSENT = {
-    "sec-gibbs": "Chapter 8 (Gibbs Sampling and Metropolis-within-Gibbs)",
-    "sec-variable-selection": "Chapter 9 (Bayesian Variable Selection)",
-    "sec-model-averaging": "Chapter 10 (Bayesian Model Averaging)",
-    "sec-hmc": "Chapter 11 (Hamiltonian Monte Carlo)",
+    "sec-mwg": "Chapter 10 (Metropolis-within-Gibbs)",
+    "sec-variable-selection": "Chapter 11 (Bayesian Variable Selection)",
+    "sec-model-averaging": "Chapter 12 (Bayesian Model Averaging)",
+    "sec-hmc": "Chapter 13 (Hamiltonian Monte Carlo)",
 }
 
 site = Path(__file__).resolve().parent.parent

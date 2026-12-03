@@ -18,17 +18,19 @@ book:
     - index.qmd
     - part: "Foundations"
       chapters:
-        - chapters/01-probability-and-simulation.qmd
-        - chapters/02-bayesian-inference-recap.qmd
+        - chapters/01-probability.qmd
+        - chapters/02-simulation.qmd
+        - chapters/03-bayesian-inference-recap.qmd
     - part: "Markov Chains"
       chapters:
-        - chapters/03-markov-chains.qmd
-        - chapters/04-diagnosing-markov-chains.qmd
+        - chapters/04-markov-chains.qmd
+        - chapters/05-diagnosing-markov-chains.qmd
     - part: "Sampling Algorithms"
       chapters:
-        - chapters/05-metropolis.qmd
-        - chapters/06-adaptive-metropolis.qmd
-        - chapters/07-metropolis-hastings.qmd
+        - chapters/06-metropolis.qmd
+        - chapters/07-adaptive-metropolis.qmd
+        - chapters/08-metropolis-hastings.qmd
+        - chapters/09-gibbs-sampling.qmd
     - references.qmd
     - news.qmd
   appendices:

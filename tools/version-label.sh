@@ -9,7 +9,10 @@ cd "$(dirname "$0")/.."
 ref="${GITHUB_REF:-$(git symbolic-ref -q --short HEAD || true)}"
 tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
 case "$ref:$tag" in
-  refs/heads/development:*|development:*) label="Development version" ;;
+  refs/heads/development:*|development:*)
+    # The number of the release in preparation, from the heading "## Version X, in preparation" in news.qmd.
+    next="$(sed -n 's/^## Version \([0-9.]*\), in preparation.*/\1/p' news.qmd | head -1)"
+    label="Development version${next:+ $next}" ;;
   *:v[0-9]*)                              label="Version ${tag#v}" ;;
   *)                                      label="Development version" ;;
 esac

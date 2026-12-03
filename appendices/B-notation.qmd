@@ -6,11 +6,11 @@ This appendix collects the symbols used for data, probability distributions, Mar
 
 ## Conventions
 
-**Probability functions.** We write $f(\cdot)$ for probability mass functions and densities. The arguments distinguish the prior $f(\theta)$, the likelihood contribution $f(y\mid\theta)$, and the posterior $f(\theta\mid y)$. In descriptions of a sampler, $f(\theta)$ can instead denote the chosen target density. A proportion parameter is written $\pi$; the proposal density has its own symbol $q$.
+**Probability functions.** We write $f(\cdot)$ for probability mass functions and densities. The arguments distinguish the prior $f(\theta)$, the likelihood contribution $f(y\mid\theta)$, and the posterior $f(\theta\mid y)$. In descriptions of a sampler, $f(\theta)$ can instead denote the chosen target density. A proportion parameter is written $\pi$, and the proposal density has its own symbol $q$.
 
-**Work on the log scale.** Where a sampler takes a target-density function, we supply its logarithm, typically called `log_target` or `log_posterior`. Products of many small likelihood contributions can round to zero; logarithms let us add their values instead. A log density ratio is a difference, $\log r=\log f(\theta^\star)-\log f(\theta^{(t)})$, and the acceptance test becomes $\log u<\log r$ (@sec-metropolis). R's density functions can compute log densities directly with `log = TRUE`.
+**Work on the log scale.** Where a sampler takes a target-density function, we supply its logarithm, typically called `log_target` or `log_posterior`. Products of many small likelihood contributions can round to zero. Logarithms let us add their values instead. A log density ratio is a difference, $\log r=\log f(\theta^\star)-\log f(\theta^{(t)})$, and the acceptance test becomes $\log u<\log r$ (@sec-metropolis). R's density functions can compute log densities directly with `log = TRUE`.
 
-**Vectors are bold, indices are subscripts, iterations are superscripts.** A single parameter is $\theta$; a vector of parameters is $\boldsymbol{\theta} = (\theta_1, \ldots, \theta_d)$; a matrix is a bold capital such as $\mathbf{P}$ or $\boldsymbol{\Sigma}$. Observations are indexed $i = 1, \ldots, n$, predictors $j = 1, \ldots, p$, and models $m = 1, \ldots, M$. The state of a Markov chain at iteration $t$ is $\theta^{(t)}$, with parentheses so that it is not mistaken for a power; a proposed value is $\theta^\star$. The starting state is indexed $t=0$. A run recording $N$ sampled states has updates $t=1,\ldots,N$; summaries after warm-up use the retained states. Hats denote estimates computed from draws, as in $\widehat{R}$.
+**Vectors are bold, indices are subscripts, iterations are superscripts.** A single parameter is $\theta$, a vector of parameters is $\boldsymbol{\theta} = (\theta_1, \ldots, \theta_d)$, and a matrix is a bold capital such as $\mathbf{P}$ or $\boldsymbol{\Sigma}$. Observations are indexed $i = 1, \ldots, n$, predictors $j = 1, \ldots, p$, and models $m = 1, \ldots, M$. The state of a Markov chain at iteration $t$ is $\theta^{(t)}$, with parentheses so that it is not mistaken for a power. A proposed value is $\theta^\star$. The starting state is indexed $t=0$. A run recording $N$ sampled states has updates $t=1,\ldots,N$. Summaries after warm-up use the retained states. Hats denote estimates computed from draws, as in $\widehat{R}$.
 
 ## Data, parameters, and densities
 
@@ -28,6 +28,8 @@ This appendix collects the symbols used for data, probability distributions, Mar
 | $f(y) = \int f(y \mid \theta) f(\theta) \, d\theta$ | marginal likelihood, the normalizing constant of the posterior |
 | $f(\theta \mid y) \propto f(y \mid \theta) f(\theta)$ | the unnormalized posterior, which is all a sampler needs |
 | $E[g(\theta) \mid y]$ | a posterior expectation, the thing Monte Carlo estimates (@sec-simulation) |
+| $F(x) = P(X \le x)$, $F^{-1}(u)$ | cumulative distribution function and quantile function (@sec-probability) |
+| $f_X$, $f_Y$ | densities of two variables of which one is a transformation of the other; the subscript names the variable (@sec-change-of-variables) |
 | $\text{BF}_{01} = f(y \mid \mathcal{M}_0) / f(y \mid \mathcal{M}_1)$ | Bayes factor for model $\mathcal{M}_0$ against $\mathcal{M}_1$ (@sec-bayes-recap) |
 
 ## Markov chains and samplers
@@ -39,6 +41,7 @@ This appendix collects the symbols used for data, probability distributions, Mar
 | $m$, $L$ | number of chains and retained states per chain; with equal chain lengths, $N=mL$ (@sec-diagnostics) |
 | $\theta^\star$ | a proposed value |
 | $q(\theta^\star \mid \theta)$ | proposal density; symmetric in the Metropolis algorithm, general in Metropolis–Hastings |
+| $w(\theta) = f(\theta) / q(\theta)$ | weight of a value drawn from $q$ when the target is $f$ (@sec-metropolis-hastings) |
 | $r$ | acceptance ratio, $f(\theta^\star) / f(\theta^{(t)})$ for a symmetric proposal |
 | $\alpha(\theta, \theta^\star) = \min\{1, r\}$ | acceptance probability |
 | $u \sim \text{Unif}(0, 1)$ | the uniform draw that decides acceptance |
@@ -48,7 +51,7 @@ This appendix collects the symbols used for data, probability distributions, Mar
 | $K(\theta, \theta')$ | transition density between distinct states of a continuous chain; rejections also give a probability of staying at the current state |
 | $\boldsymbol{\pi}$ | stationary distribution of a discrete chain, a row vector with $\boldsymbol{\pi} \mathbf{P} = \boldsymbol{\pi}$ |
 | $f(\theta) K(\theta, \theta') = f(\theta') K(\theta', \theta)$ | detailed balance with respect to $f$ |
-| $f(\theta_j \mid \boldsymbol{\theta}_{-j}, y)$ | full conditional of $\theta_j$ given all other parameters (Chapter 8 (Gibbs Sampling and Metropolis-within-Gibbs)) |
+| $f(\theta_j \mid \boldsymbol{\theta}_{-j}, y)$ | full conditional of $\theta_j$ given all other parameters (@sec-gibbs) |
 | $\rho_k$ | autocorrelation of a chain at lag $k$ (@sec-diagnostics) |
 | $\text{ESS}$ | effective sample size; the equivalent independent-draw count for the precision of a specified summary |
 | $\widehat{R}$ | R-hat, a diagnostic comparing behavior within and between chains; use a value below 1.01 alongside the other checks in @sec-diagnostics |
@@ -58,19 +61,19 @@ This appendix collects the symbols used for data, probability distributions, Mar
 
 | Symbol | Meaning |
 |---|---|
-| $\mathcal{M}_m$, $m = 1, \ldots, M$ | model $m$ out of $M$ candidate models (Chapter 9 (Bayesian Variable Selection)) |
+| $\mathcal{M}_m$, $m = 1, \ldots, M$ | model $m$ out of $M$ candidate models (Chapter 11 (Bayesian Variable Selection)) |
 | $\gamma_j \in \{0, 1\}$ | inclusion indicator for predictor $j$: $\gamma_j = 1$ means $x_j$ is in the model |
 | $\boldsymbol{\gamma} = (\gamma_1, \ldots, \gamma_p)$ | a model, written as its vector of indicators; there are $2^p$ of them |
 | $f(\mathcal{M}_m)$, $f(\mathcal{M}_m \mid y)$ | prior and posterior model probabilities |
 | $f(y \mid \mathcal{M}_m)$ | marginal likelihood of model $m$ |
 | $P(\gamma_j = 1 \mid y)$ | posterior inclusion probability of predictor $j$ |
-| $f(\theta \mid y) = \sum_m f(\theta \mid y, \mathcal{M}_m) f(\mathcal{M}_m \mid y)$ | model-averaged posterior (Chapter 10 (Bayesian Model Averaging)) |
+| $f(\theta \mid y) = \sum_m f(\theta \mid y, \mathcal{M}_m) f(\mathcal{M}_m \mid y)$ | model-averaged posterior (Chapter 12 (Bayesian Model Averaging)) |
 
 ## Hamiltonian Monte Carlo
 
 | Symbol | Meaning |
 |---|---|
-| $\mathbf{p}$ | momentum, an auxiliary vector of the same length as $\boldsymbol{\theta}$ (Chapter 11 (Hamiltonian Monte Carlo)) |
+| $\mathbf{p}$ | momentum, an auxiliary vector of the same length as $\boldsymbol{\theta}$ (Chapter 13 (Hamiltonian Monte Carlo)) |
 | $\mathbf{M}$ | mass matrix, the covariance of the momentum, $\mathbf{p} \sim \text{N}(\mathbf{0}, \mathbf{M})$ |
 | $H(\boldsymbol{\theta}, \mathbf{p}) = -\log f(\boldsymbol{\theta}) + \tfrac{1}{2} \mathbf{p}^\top \mathbf{M}^{-1} \mathbf{p}$ | the Hamiltonian: potential energy plus kinetic energy |
 | $\nabla \log f(\boldsymbol{\theta})$ | gradient of the log target, the `grad_log_target` argument of `hmc()` |
@@ -81,7 +84,7 @@ Plain $\pi$ denotes a proportion, while bold $\boldsymbol{\pi}$ denotes a statio
 
 ## Distributions
 
-The table gives the distribution notation and parameterizations used in this book. The last column gives the R function that computes the density, because you will write log posteriors as sums of `d*(..., log = TRUE)` calls, and R's argument names do not always match the mathematical parameters. Two traps: the Normal is written with its variance $\sigma^2$ but `dnorm()` takes the standard deviation `sd`, and the Gamma and Exponential are written with a *rate*, which is what `dgamma()` and `dexp()` take by default, not a scale. The `r*` function with the same name and arguments draws random values.
+The table gives the distribution notation and parameterizations used in this book. The last column gives the R function that computes the density, because you will write log posteriors as sums of `d*(..., log = TRUE)` calls, and R's argument names do not always match the mathematical parameters. There are two traps. The Normal is written with its variance $\sigma^2$ but `dnorm()` takes the standard deviation `sd`, and the Gamma and Exponential are written with a *rate*, which is what `dgamma()` and `dexp()` take by default, not a scale. The `r*` function with the same name and arguments draws random values.
 
 | Notation | Parameters | Density in R |
 |---|---|---|
@@ -101,7 +104,7 @@ The table gives the distribution notation and parameterizations used in this boo
 For example, check the distinction between variance and standard deviation in the Normal notation, and between shape and rate in the Gamma notation. The $\text{N}(7, 0.5^2)$ prior of @sec-metropolis has standard deviation $0.5$, and a $\text{Gamma}(2, 4)$ variable has mean $2/4$:
 
 ```{r}
-set.seed(84735)
+set.seed(1953)
 dnorm(7, mean = 7, sd = 0.5, log = TRUE)
 mean(rgamma(1e5, shape = 2, rate = 4))
 ```

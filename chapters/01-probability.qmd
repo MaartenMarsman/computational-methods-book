@@ -1,0 +1,908 @@
+# Probability {#sec-probability}
+
+```{r}
+#| include: false
+source("R/_common.R")
+library(patchwork)   # used only in the hidden figure chunks
+```
+
+<!-- SOURCES: split off from the former Chapter 1 (Probability and Simulation) on 27 November 2026. The sections on random variables, densities, expectations, and R's distribution functions come from that chapter (Hanada & Matsuura Ch. 2; Bayes Rules! Ch. 2). The sections on joint, marginal, and conditional distributions and on transformations are new; the change of variables follows the argument of the worked sections archived in changes and add-ons/06-adaptive-metropolis-and-transformations-24nov2026.qmd (cumulative probabilities first, then densities). The subsection on recurring examples and Exercise 1.5 (looking up distributions on Wikipedia) were added on 1 December 2026; the infoboxes of the three articles were checked on that date. -->
+
+Sara commutes daily by train between Amsterdam and Utrecht. She wants to estimate the probability $\pi$ that a train on her route arrives on time, and she plans to record whether each of the twenty trains she takes in the next two weeks arrives on time. Before observing any trains, three questions already come up. How can she describe what she believes about $\pi$? How can she combine those beliefs with a model for the number of on-time trains? And if a colleague prefers to think in odds rather than probabilities, what do her beliefs about $\pi$ imply about the odds?
+
+Each question concerns a probability distribution: the distribution of one uncertain quantity, of several uncertain quantities together, and of a quantity computed from another. In this chapter, we develop the tools to answer all three. The rest of the book relies on these tools. A posterior distribution is a conditional distribution, a sampler for a model with several parameters produces draws from a joint distribution, and we summarize a single parameter through its marginal distribution. Several algorithms also work on a transformed scale, such as the logarithm of a standard deviation, and they are only valid if we account for the transformation. For further background on probability, see *Bayes Rules!* [@johnson2022bayes, Chapter 2].
+
+The code assumes that you can assign objects, call functions, and work with vectors in R. In this chapter, we use the following package:
+
+```{r}
+library(tidyverse)
+```
+
+::: {.bookbox title="Goals"}
+- Describe random variables, probability masses, densities, and expectations using sums and integrals.
+- Compute cumulative probabilities and quantiles using the `d`, `p`, `q`, and `r` functions that R provides for a distribution.
+- Derive marginal and conditional distributions from a joint distribution, and recognize Bayes' rule as one of these steps.
+- Apply the rules for expectations and variances of sums, and explain why an average of $N$ independent variables has variance $\sigma^2/N$.
+- Derive the density of a transformed random variable using the change-of-variables formula, and state the formula for several variables.
+- Explain why $F(X)$ is uniformly distributed and why $F^{-1}(U)$ has cumulative distribution function $F$.
+:::
+
+## Random variables
+
+In probability theory, we consider experiments for which we know all possible outcomes but cannot predict which one will occur. The set of possible outcomes is called the **outcome space**. For example, if Sara takes a single train, the outcome space contains two outcomes, “on time” and “late”. If she takes twenty trains, an outcome is a complete record of twenty arrivals, and the outcome space contains $2^{20}$ such records.
+
+A **random variable** is a number determined by the outcome of an experiment. More formally, it is a function that assigns a number to every outcome in the outcome space. For example, the number of on-time arrivals among Sara's twenty trains is a random variable. For each record of twenty arrivals, we count one for every on-time train and zero for every late train, giving a total between $0$ and $20$. Another random variable could be the delay of a train in minutes or the time Sara waits on the platform.
+
+We use uppercase Roman letters such as $X$, $Y$, and $Z$ for random variables and lowercase letters such as $x$, $y$, and $z$ for one of their possible values. We distinguish two types of random variables. A **discrete** random variable has possible values that we can list one by one, such as the counts $0\text{, }1\text{, }\ldots\text{, }20$. A **continuous** random variable can take any value in an interval, such as a delay or a waiting time.
+
+### Probability mass and probability density functions
+
+A random variable can be described by its **probability distribution**, which specifies how probable its different values are. For a discrete random variable, the distribution is given by a **probability mass function (pmf)** $f(x) = P(X = x)$, which assigns a probability to each possible value. A pmf has two properties. It is non-negative, $f(x)\ge 0$, and its values sum to one, $\sum_x f(x) = 1$. For example, let $X$ indicate whether Sara's train is on time, with $X=1$ if it is on time and $X=0$ if it is late. If the train is on time with probability $0.8$, then $f(1)=0.8$ and $f(0)=1-0.8=0.2$.
+
+For a continuous random variable, we cannot proceed in this way because the probability of any single value is zero. Instead, the distribution is given by a **probability density function (pdf)** $f(x)$, and probabilities are areas under this function: $P(a < X < b) = \int_a^b f(x)\,dx$. A pdf has the same two properties. It is non-negative, and the total area under it is one, $\int f(x)\,dx = 1$. However, a density is not itself a probability.
+
+To see the difference, suppose that trains to Utrecht leave every fifteen minutes and that Sara arrives at the platform at a random moment, independently of the departure schedule. Her waiting time $X$ is then equally likely to be anywhere between zero and fifteen minutes. If we measure $X$ in hours, its pdf is $f(x)=4$ for values $x$ of $X$ in the interval $(0\text{, }1/4)$, and zero outside this interval. In this example, the graph of the pdf forms a rectangle with height $4$ and width $1/4$, so the total area is $4 \times 1/4=1$. The probability that Sara waits less than five minutes is the density multiplied by the interval width, which is $5/60=1/12$ hours, giving $4\times 1/12=1/3$. If we measure $X$ in minutes instead, the density is $1/15$ between $0$ and $15$. The probability of waiting less than five minutes is again the density multiplied by the interval width, giving $(1/15)\times 5=1/3$. The density thus depends on the unit of measurement and can exceed one, whereas the probability of an event does not change. A density is the height of the pdf at a certain value of the random variable, and only areas over intervals are probabilities.
+
+We will use $f(\cdot)$ for both a pmf and a pdf. The dot is a placeholder for the value at which the function is evaluated, as in $f(x)$.
+
+Let's return to Sara's commute. She considers a train to be “on time” if it is no more than three minutes late, and she treats her journeys as independent, each with the same on-time probability $\pi$.
+
+Before collecting data, Sara represents her uncertainty about $\pi$ with a **prior distribution**, $\pi \sim \text{Beta}(7,5)$, where the symbol $\sim$ means “has distribution”. A Beta distribution is defined on $[0,1]$, which makes it a natural choice for an unknown probability. Its shape is determined by two positive parameters, and a $\text{Beta}(a,b)$ distribution has mean $a/(a+b)$. Sara's prior therefore has mean $7/12 \approx 0.58$. The prior describes her uncertainty about the on-time probability, not the variation between individual trains.
+
+```{r}
+#| label: fig-sara-prior
+#| echo: false
+#| fig-cap: "Sara's Beta(7,5) prior. The dashed line marks its mean, 7/12. The shaded area is the prior probability that the on-time rate exceeds 0.8. The height of the curve at 0.8 is not that probability."
+prior_grid <- tibble(p = seq(0, 1, length.out = 501), density = dbeta(p, 7, 5))
+ggplot(prior_grid, aes(p, density)) +
+  geom_area(data = filter(prior_grid, p >= 0.8), fill = "#552E6B", alpha = 0.35) +
+  geom_line(color = "#552E6B") +
+  geom_vline(xintercept = 7/12, linetype = "dashed") +
+  labs(x = "On-time probability", y = "Prior density")
+```
+
+@fig-sara-prior shows Sara's prior density. The whole area under the curve is one, and the small shaded area is the prior probability that $\pi$ exceeds $0.8$.
+
+### Expected values of a random variable
+
+Sara expressed her uncertainty about $\pi$ using a pdf, the Beta density, but we also characterized this distribution by its mean. When we analyze data, we routinely do something similar and compute summary statistics such as means and variances. These statistics estimate corresponding quantities of the underlying probability distribution, known as expectations.
+
+The **expectation** of a function $g$ of the random variable $X$ is the average of $g(X)$, weighted by the probabilities of the possible values of $X$,
+$$
+E[g(X)] = \sum_{x} g(x)\, f(x) \quad \text{(discrete)}, \qquad
+E[g(X)] = \int g(x)\, f(x)\,dx \quad \text{(continuous)}.
+$$
+For discrete $X$, the sum runs over its possible values. Each term is the product of $g(x)$ and the probability mass $f(x)=P(X=x)$. For continuous $X$, we instead multiply $g(x)$ by the density $f(x)$ and integrate over the support of $X$, the set of possible values. For example, if $X$ indicates whether a train is on time and $P(X=1)=0.8$, then $E[X]=0\times 0.2+1\times 0.8=0.8$. If $X$ instead denotes the waiting time in minutes for a train that leaves every $15$ minutes, with Sara arriving at a random moment, then $E[X]=\int_0^{15}x\times \tfrac{1}{15}\,dx=7.5$ minutes. The graph of $x/15$ forms a triangle with base $15$ and height $1$, so its area, and hence the expectation, is $\tfrac12\times 15\times 1=7.5$.
+
+The function $g$ specifies what we want to average. The mean is $E[X]$, obtained by choosing $g(x) = x$. The variance is $\text{Var}(X) = E[(X - \mu)^2]$, where $\mu = E[X]$, and the standard deviation is its square root. For a random variable $X$ supported on $[0,1]$, an event probability can also be expressed as an expectation. If $\mathbb{1}\{X > 0.8\}$ is an indicator that equals one when $X > 0.8$ and zero otherwise, then
+$$
+E\!\left[\mathbb{1}\{X > 0.8\}\right] = \int_0^1 \mathbb{1}\{x > 0.8\}\, f(x)\,dx = \int_{0.8}^{1} f(x)\,dx = P(X > 0.8).
+$$
+
+::: {.bookbox title="Expressing summaries as expectations"}
+For discrete $X$, use $E[g(X)]=\sum_x g(x)f(x)$. For continuous $X$, use $E[g(X)]=\int g(x)f(x)\,dx$, integrating over its support. Choosing $g(x)=x$ gives the mean, and choosing $g(x)=(x-\mu)^2$, where $\mu=E[X]$, gives the variance. An indicator function gives an event probability. These expectations must exist for the corresponding summary to be defined.
+:::
+
+For Sara's prior, we can use R to compute the probability that the on-time probability exceeds $0.8$, corresponding to the shaded area in @fig-sara-prior. The function `pbeta()` gives the area under the Beta pdf to the left of a specified value. Subtracting this area from one gives the probability to the right of that value:
+
+```{r}
+1 - pbeta(0.8, shape1 = 7, shape2 = 5)
+```
+
+We can also compute this probability by numerically integrating the Beta pdf. The function `dbeta()` evaluates the pdf at a given value, while `integrate()` computes the area under the function over a specified interval:
+
+```{r}
+integrate(function(p) dbeta(p, 7, 5), lower = 0.8, upper = 1)
+```
+
+Both calculations give the same probability. Unlike `pbeta()`, `integrate()` does not rely on the specific properties of the Beta distribution and can also be used for other functions. It reports an absolute error, which measures the numerical integration error, not uncertainty about $\pi$.
+
+Finally, we can use numerical integration to compute Sara's prior mean. Following the definition of expectation, we multiply each value $p$ by its density and integrate over the support of the distribution:
+
+```{r}
+integrate(function(p) p * dbeta(p, 7, 5), lower = 0, upper = 1)
+```
+
+This gives the prior mean, $7/12 \approx `r round(7/12, 3)`$.
+
+::: {.quiz title="Quiz yourself!"}
+Sara wants the probability that the on-time rate is between 0.6 and 0.8. Write this probability as an expectation $E[g(\pi)]$. What is $g$?
+:::
+
+### Cumulative probabilities and quantiles
+
+The shaded area in @fig-sara-prior gives the probability that $\pi$ exceeds $0.8$. We can also calculate the probability that $\pi$ is at most $0.8$, which is the area to the left of this value. This probability is given by the **cumulative distribution function** (CDF), defined as $F(x)=P(X\le x)$.
+
+Sara's waiting time has a CDF that we can compute by hand. Measured in minutes, her waiting time $X$ has density $1/15$ between $0$ and $15$. The area to the left of a value $x$ in this interval is a rectangle with width $x$ and height $1/15$, so $F(x)=x/15$. The left panel of @fig-cdf-waiting shows two of these rectangles. The gray rectangle lies to the left of five minutes and has area $5\times 1/15=1/3$, which is the probability $F(5)$ that she waits at most five minutes, as we found before. The gray and purple rectangles together lie to the left of ten minutes and have area $10\times 1/15=2/3$, which is the probability $F(10)$ that she waits at most ten minutes. The right panel shows the CDF, whose heights at five and ten minutes equal these two areas. The area to the left of a value cannot decrease as the value moves to the right, so a CDF is non-decreasing and takes values between zero and one. Here, it reaches one at fifteen minutes because Sara never waits longer.
+
+```{r}
+#| label: fig-cdf-waiting
+#| echo: false
+#| fig-cap: "The density and the CDF of Sara's waiting time. Left: the density is $1/15$ between 0 and 15 minutes. The area to the left of 5 minutes (gray) is $F(5) = 1/3$, and the area to the left of 10 minutes (gray and purple together) is $F(10) = 2/3$. Right: the CDF $F(x) = x/15$ has height $1/3$ at 5 minutes and height $2/3$ at 10 minutes. The gray and purple segments on the vertical axis are as long as the gray and purple areas are large."
+#| fig-height: 3
+wait_grid <- tibble(x = c(-1.5, 0, 0, 15, 15, 16.5), density = c(0, 0, 1/15, 1/15, 0, 0),
+                    cdf = punif(x, 0, 15))
+p_wait_areas <- ggplot(wait_grid, aes(x, density)) +
+  annotate("rect", xmin = 0, xmax = 5, ymin = 0, ymax = 1/15, fill = "gray70", alpha = 0.6) +
+  annotate("rect", xmin = 5, xmax = 10, ymin = 0, ymax = 1/15, fill = "#552E6B", alpha = 0.35) +
+  geom_path(color = "#552E6B") +
+  scale_x_continuous(breaks = c(0, 5, 10, 15)) +
+  scale_y_continuous(breaks = c(0, 1/15), labels = c("0", "1/15")) +
+  coord_cartesian(xlim = c(-1.5, 16.5), ylim = c(0, 0.085), expand = FALSE, clip = "off") +
+  labs(x = "Waiting time (minutes)", y = "Density")
+p_wait_heights <- ggplot(wait_grid, aes(x, cdf)) +
+  geom_path(color = "gray40") +
+  annotate("segment", x = c(5, 10), xend = c(5, 10), y = 0, yend = c(1/3, 2/3),
+           color = "gray30", linetype = "dotted") +
+  annotate("segment", x = c(5, 10), xend = -1.5, y = c(1/3, 2/3), yend = c(1/3, 2/3),
+           color = "gray30", linetype = "dotted") +
+  annotate("segment", x = -1.5, xend = -1.5, y = 0, yend = 1/3, color = "gray70", linewidth = 2) +
+  annotate("segment", x = -1.5, xend = -1.5, y = 1/3, yend = 2/3, color = "#552E6B", linewidth = 2, alpha = 0.6) +
+  scale_x_continuous(breaks = c(0, 5, 10, 15)) +
+  scale_y_continuous(breaks = c(0, 1/3, 2/3, 1), labels = c("0", "1/3", "2/3", "1")) +
+  coord_cartesian(xlim = c(-1.5, 16.5), ylim = c(0, 1), expand = FALSE, clip = "off") +
+  labs(x = "Waiting time (minutes)", y = "Cumulative probability")
+p_wait_areas | p_wait_heights
+```
+
+What is the probability that Sara waits between five and ten minutes? If she waits at most ten minutes, then either she waits at most five minutes or she waits between five and ten minutes. The probabilities of these two events add up, $P(X\le 10)=P(X\le 5)+P(5<X\le 10)$, so
+$$
+P(5<X\le 10)=F(10)-F(5)=\tfrac{2}{3}-\tfrac{1}{3}=\tfrac{1}{3}.
+$$
+We take the area to the left of ten and remove the area to the left of five, leaving the purple rectangle in @fig-cdf-waiting. We can check the answer because this rectangle has width $5$ and height $1/15$. The same argument applies to any two values $a<b$ and to any distribution: $P(a < X \le b)=F(b)-F(a)$.
+
+For Sara's prior, the pdf is curved rather than constant, so we cannot calculate probabilities by multiplying the density by an interval's width. Instead, we calculate the area under the pdf using the cumulative distribution function. In R, the function `pbeta()` evaluates the CDF of a Beta distribution. @fig-cdf-areas shows the same calculation for the probability that $\pi$ lies between $0.6$ and $0.8$. In the left panel, the gray area to the left of $0.6$ is $F(0.6)\approx`r sprintf("%.2f", pbeta(0.6, 7, 5))`$, and the gray and purple areas together are $F(0.8)\approx`r sprintf("%.2f", pbeta(0.8, 7, 5))`$. The purple area is their difference, $F(0.8)-F(0.6)\approx`r sprintf("%.2f", pbeta(0.8, 7, 5) - pbeta(0.6, 7, 5))`$. The right panel shows the CDF, whose heights again equal these areas. The curve is steep where the density is high and flat where the density is close to zero. For a continuous variable, the density is the derivative of the CDF, $f(x)=F'(x)$.
+
+```{r}
+#| label: fig-cdf-areas
+#| echo: false
+#| fig-cap: "The density and the CDF of Sara's Beta(7,5) prior. Left: the area to the left of 0.6 (gray) is $F(0.6)$, and the area between 0.6 and 0.8 (purple) is $F(0.8) - F(0.6)$. Right: the CDF has height $F(0.6)$ at 0.6 and height $F(0.8)$ at 0.8. The gray and purple segments on the vertical axis are as long as the gray and purple areas are large."
+#| fig-height: 3
+area_grid <- tibble(p = seq(0, 1, length.out = 501), density = dbeta(p, 7, 5), cdf = pbeta(p, 7, 5))
+a_read <- 0.6; b_read <- 0.8
+F_a <- pbeta(a_read, 7, 5); F_b <- pbeta(b_read, 7, 5)
+p_areas <- ggplot(area_grid, aes(p, density)) +
+  geom_area(data = filter(area_grid, p <= a_read), fill = "gray70", alpha = 0.6) +
+  geom_area(data = filter(area_grid, p >= a_read, p <= b_read), fill = "#552E6B", alpha = 0.35) +
+  geom_line(color = "#552E6B") +
+  scale_x_continuous(breaks = seq(0, 1, 0.2)) +
+  labs(x = "On-time probability", y = "Prior density")
+p_heights <- ggplot(area_grid, aes(p, cdf)) +
+  geom_line(color = "gray40") +
+  annotate("segment", x = c(a_read, b_read), xend = c(a_read, b_read), y = 0, yend = c(F_a, F_b),
+           color = "gray30", linetype = "dotted") +
+  annotate("segment", x = c(a_read, b_read), xend = 0, y = c(F_a, F_b), yend = c(F_a, F_b),
+           color = "gray30", linetype = "dotted") +
+  annotate("segment", x = 0, xend = 0, y = 0, yend = F_a, color = "gray70", linewidth = 2) +
+  annotate("segment", x = 0, xend = 0, y = F_a, yend = F_b, color = "#552E6B", linewidth = 2, alpha = 0.6) +
+  scale_x_continuous(breaks = seq(0, 1, 0.2)) +
+  scale_y_continuous(breaks = c(0, F_a, F_b, 1), labels = c("0", sprintf("%.2f", c(F_a, F_b)), "1")) +
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 1)) +
+  labs(x = "On-time probability", y = "Cumulative probability")
+p_areas | p_heights
+```
+
+The CDF gives the probability that a random variable is at most a given value. We can also reverse the question. Given a cumulative probability, what value of the random variable corresponds to it? For example, which waiting time does Sara stay below with probability $0.9$? We are looking for the waiting time $x$ at which the CDF equals $0.9$. Solving $x/15=0.9$ gives $x=13.5$ minutes. More generally, solving $x/15=u$ gives $x=15u$ for any cumulative probability $u$ between zero and one. The **quantile function** gives, for each cumulative probability $u$, the value below which that much probability lies.
+
+For a continuous, strictly increasing CDF, the quantile function is the inverse of the CDF, written $F^{-1}$, and $F^{-1}(u)$ is the value $x$ satisfying $F(x)=u$. This means that $F^{-1}(F(x))=x$. For the waiting time, $F(5)=1/3$ and $F^{-1}(1/3)=15\times 1/3=5$. The superscript $-1$ marks the inverse and is not a power, so $F^{-1}(u)$ is not $1/F(u)$. For example, the median is $F^{-1}(0.5)$, which is $7.5$ minutes for the waiting time.
+
+For Sara's prior, the equation $F(x)=u$ has no simple solution that we can calculate by hand, but we can read the solution from the graph of the CDF. @fig-cdf-quantile shows the CDF of her prior. The purple path starts at the value $0.8$ on the horizontal axis, goes up to the curve, and then left to the vertical axis, where we read $F(0.8)\approx`r sprintf("%.2f", pbeta(0.8, 7, 5))`$. The gray path starts at the cumulative probability $0.5$ on the vertical axis, goes right to the curve, and then down to the horizontal axis, where we read the median, $F^{-1}(0.5)\approx`r sprintf("%.2f", qbeta(0.5, 7, 5))`$. Thus, we can use the same curve to read either the cumulative probability from a value or the value from a cumulative probability. Because the curve rises everywhere between zero and one, every cumulative probability is reached at exactly one value, and the equation $F(x)=u$ has exactly one solution.
+
+```{r}
+#| label: fig-cdf-quantile
+#| echo: false
+#| fig-cap: "The cumulative distribution function of Sara's Beta(7,5) prior. The purple path leads from the value 0.8 on the horizontal axis to the cumulative probability $F(0.8)$ on the vertical axis. The gray path leads from the cumulative probability 0.5 on the vertical axis to the median $F^{-1}(0.5)$ on the horizontal axis."
+#| fig-height: 3
+cdf_grid <- tibble(p = seq(0, 1, length.out = 501), cdf = pbeta(p, 7, 5))
+x_read <- 0.8; u_read <- 0.5
+ggplot(cdf_grid, aes(p, cdf)) +
+  geom_line(color = "gray40") +
+  annotate("segment", x = x_read, xend = x_read, y = 0, yend = pbeta(x_read, 7, 5),
+           color = "#552E6B", linetype = "dotted") +
+  annotate("segment", x = x_read, xend = 0, y = pbeta(x_read, 7, 5), yend = pbeta(x_read, 7, 5),
+           color = "#552E6B", arrow = arrow(length = unit(0.15, "cm"))) +
+  annotate("point", x = x_read, y = 0, color = "#552E6B", size = 2) +
+  annotate("segment", x = 0, xend = qbeta(u_read, 7, 5), y = u_read, yend = u_read,
+           color = "gray30", linetype = "dotted") +
+  annotate("segment", x = qbeta(u_read, 7, 5), xend = qbeta(u_read, 7, 5), y = u_read, yend = 0,
+           color = "gray30", arrow = arrow(length = unit(0.15, "cm"))) +
+  annotate("point", x = 0, y = u_read, color = "gray30", size = 2) +
+  scale_x_continuous(breaks = seq(0, 1, 0.2)) +
+  labs(x = "On-time probability", y = "Cumulative probability")
+```
+
+### Distribution functions in R
+
+We now have three functions that describe the distribution of a random variable: the pmf or pdf $f$, the CDF $F$, and the quantile function $F^{-1}$. R provides these functions for many distribution families, and we have already used two of them, `dbeta()` and `pbeta()`. Each function name consists of a prefix and an abbreviation of the distribution family. The prefix `d` (density) indicates the pmf or pdf, `p` (probability) the CDF, and `q` (quantile) the quantile function. A fourth prefix, `r` (random), is used to generate random draws, which we discuss in @sec-simulation.
+
+The Beta family is abbreviated as `beta`. Sara's waiting time is equally likely to be anywhere between 0 and 15 minutes. This is called a uniform distribution, written $\text{Unif}(0,15)$, and R abbreviates it as `unif`. The table lists the functions for these two distributions.
+
+| Function | Notation | Prefix | Waiting time, $\text{Unif}(0,15)$ | Prior, $\text{Beta}(7,5)$ |
+|---|---|---|---|---|
+| pmf or pdf | $f(x)$ | `d` | `dunif(x, 0, 15)` | `dbeta(x, 7, 5)` |
+| CDF | $F(x)$ | `p` | `punif(x, 0, 15)` | `pbeta(x, 7, 5)` |
+| Quantile function | $F^{-1}(u)$ | `q` | `qunif(u, 0, 15)` | `qbeta(u, 7, 5)` |
+| Random draws | | `r` | `runif(n, 0, 15)` | `rbeta(n, 7, 5)` |
+
+For a discrete variable, the `d` function evaluates the pmf, so its value is a probability. For a continuous variable, it evaluates the pdf, so its value is a density. The first argument of a `d` or `p` function is the value $x$, and the first argument of a `q` function is the cumulative probability $u$. The remaining arguments are the parameters of the distribution, such as the bounds 0 and 15 for Sara's waiting time.
+
+Let's repeat the calculations for Sara's waiting time:
+
+```{r}
+dunif(5, 0, 15)                      # f(5)
+punif(5, 0, 15)                      # F(5)
+punif(10, 0, 15) - punif(5, 0, 15)   # F(10) - F(5)
+qunif(0.9, 0, 15)                    # the x with F(x) = 0.9
+```
+
+The first calculation gives the density $1/15$. The next two give the probabilities of waiting at most five minutes and of waiting between five and ten minutes, both equal to $1/3$. The last gives the waiting time of $13.5$ minutes below which $90\%$ of waiting times fall. These are the same results we computed by hand. Because the quantile function is the inverse of the CDF, applying `qunif()` to the output of `punif()` returns the waiting time we started with:
+
+```{r}
+qunif(punif(5, 0, 15), 0, 15)
+```
+
+For Sara's prior, the values in @fig-cdf-areas and @fig-cdf-quantile were computed with the corresponding Beta functions:
+
+```{r}
+dbeta(0.5, 7, 5)                      # f(0.5)
+pbeta(0.8, 7, 5)                      # F(0.8)
+pbeta(0.8, 7, 5) - pbeta(0.6, 7, 5)   # F(0.8) - F(0.6)
+qbeta(0.5, 7, 5)                      # the x with F(x) = 0.5
+qbeta(0.95, 7, 5)                     # the x with F(x) = 0.95
+```
+
+The first value is the height of the pdf in @fig-sara-prior at $0.5$. It is a density, not a probability, and it exceeds one. The second value is the prior probability that $\pi$ is at most $0.8$. The third is the purple area in @fig-cdf-areas, the prior probability that $\pi$ lies between $0.6$ and $0.8$. The fourth is the prior median in @fig-cdf-quantile, and the fifth is the on-time probability below which 95% of the prior probability lies.
+
+Other distribution families use the same prefixes, each with its own abbreviation and parameters. The help page for a function, for example `?pbeta`, documents its arguments and gives the names of the parameters. We can pass the parameters by position, as above, or by name, as in `pbeta(0.8, shape1 = 7, shape2 = 5)`. @sec-recurring-examples gives the functions for four more families.
+
+### Recurring examples {#sec-recurring-examples}
+
+So far, we have worked with a Beta distribution for Sara's prior and a uniform distribution for her waiting time. Several other distributions recur throughout this book, both as models for data and as prior distributions. The boxes below summarize four of them, giving their pmf or pdf, CDF, quantile function, mean, variance, and R functions.
+
+These distributions also illustrate two points about CDFs and quantiles. First, not every CDF has a simple formula. The Exponential CDF does, whereas the Normal CDF is defined by an integral that has no simpler expression. R can evaluate both CDFs and their quantile functions. Second, the CDF of a discrete variable is a step function. For many cumulative probabilities $u$, there is no value $x$ for which $F(x)=u$. The quantile function therefore returns the smallest value $x$ for which $F(x)\ge u$.
+
+::: {.bookbox title="The Binomial distribution"}
+The number of successes $X$ in $n$ independent trials, each with success probability $\pi$, has a Binomial distribution, $X\sim\text{Bin}(n,\pi)$. The Binomial coefficient $\binom{n}{x}=\frac{n!}{x!\,(n-x)!}$ counts the ways to arrange $x$ successes among the $n$ trials. With a single trial, $n=1$, this is the **Bernoulli distribution** of one binary observation, such as one train that is on time or late.
+$$
+\begin{aligned}
+\text{pmf}\quad & f(x)=\binom{n}{x}\pi^{x}(1-\pi)^{n-x},\qquad x=0,1,\ldots,n\\
+\text{CDF}\quad & F(x)=\sum_{k=0}^{x}f(k)\\
+\text{quantile function}\quad & \text{the smallest $x$ for which $F(x)\ge u$}\\
+\text{mean}\quad & E[X]=n\pi\\
+\text{variance}\quad & \text{Var}(X)=n\pi(1-\pi)
+\end{aligned}
+$$
+The R functions are `dbinom(x, size = n, prob = pi)`, `pbinom()`, `qbinom()`, and `rbinom()`.
+:::
+
+::: {.bookbox title="The Poisson distribution"}
+The number $X$ of events occurring in a fixed interval is often modeled with a Poisson distribution, $X\sim\text{Pois}(\lambda)$, when events occur independently at a constant average rate. An example could be the number of trains cancelled on Sara's route in a month.
+$$
+\begin{aligned}
+\text{pmf}\quad & f(x)=\frac{\lambda^{x}e^{-\lambda}}{x!},\qquad x=0,1,2,\ldots\\
+\text{CDF}\quad & F(x)=\sum_{k=0}^{x}f(k)\\
+\text{quantile function}\quad & \text{the smallest $x$ for which $F(x)\ge u$}\\
+\text{mean}\quad & E[X]=\lambda\\
+\text{variance}\quad & \text{Var}(X)=\lambda
+\end{aligned}
+$$
+The R functions are `dpois(x, lambda = lambda)`, `ppois()`, `qpois()`, and `rpois()`.
+:::
+
+::: {.bookbox title="The Exponential distribution"}
+The waiting time $X$ until the next event in a process where events occur independently at a constant rate $\lambda>0$ has an Exponential distribution, $X\sim\text{Exponential}(\lambda)$. A higher rate gives shorter waiting times.
+$$
+\begin{aligned}
+\text{pdf}\quad & f(x)=\lambda e^{-\lambda x},\qquad x\ge 0\\
+\text{CDF}\quad & F(x)=1-e^{-\lambda x}\\
+\text{quantile function}\quad & F^{-1}(u)=-\frac{\log(1-u)}{\lambda}\\
+\text{mean}\quad & E[X]=\frac{1}{\lambda}\\
+\text{variance}\quad & \text{Var}(X)=\frac{1}{\lambda^2}
+\end{aligned}
+$$
+The R functions are `dexp(x, rate = lambda)`, `pexp()`, `qexp()`, and `rexp()`.
+:::
+
+::: {.bookbox title="The Normal distribution"}
+The Normal distribution, $X\sim\text{N}(\mu,\sigma^2)$, is symmetric around $\mu$. With $\mu=0$ and $\sigma^2=1$, it is called the standard Normal distribution. In the pdf, $\pi$ is the constant $3.14\ldots$ and not a probability. The CDF is the area under the pdf to the left of $x$, an integral that has no simpler form, and the quantile function has no explicit formula.
+$$
+\begin{aligned}
+\text{pdf}\quad & f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\left\{-\frac{(x-\mu)^2}{2\sigma^2}\right\},\qquad -\infty<x<\infty\\
+\text{CDF}\quad & F(x)=\int_{-\infty}^{x}f(t)\,dt\\
+\text{quantile function}\quad & \text{the value $x$ for which $F(x)=u$}\\
+\text{mean}\quad & E[X]=\mu\\
+\text{variance}\quad & \text{Var}(X)=\sigma^2
+\end{aligned}
+$$
+The R functions are `dnorm(x, mean = mu, sd = sigma)`, `pnorm()`, `qnorm()`, and `rnorm()`. They take the standard deviation $\sigma$, not the variance $\sigma^2$.
+:::
+
+```{r}
+#| label: fig-recurring
+#| echo: false
+#| fig-cap: "Four distributions that recur in this book, each with one choice of parameter values. Top: the pmf of the two counts (bars) and the pdf of the two continuous variables (curves). Bottom: the CDF, which rises in steps for a count, with a point at the value that the CDF takes at each jump, and smoothly for a continuous variable. The dotted line starts at the cumulative probability 0.5, and the arrow points to the median."
+#| fig-height: 3.6
+# one column of the figure: f on top, F below, with the median read from F
+panel_pair <- function(title, x, f, cdf, median, discrete) {
+  d <- tibble(x = x, f = f, cdf = cdf)
+  if (discrete) {
+    x_lim <- c(min(x) - 0.5, max(x) + 0.5)
+    top <- ggplot(d, aes(x, f)) + geom_col(width = 0.55, fill = "#552E6B")
+    bottom <- ggplot(d, aes(x, cdf)) +
+      geom_segment(aes(xend = pmin(x + 1, x_lim[2]), yend = cdf), color = "gray40") +
+      geom_point(color = "gray40", size = 0.9)
+    f_median <- cdf[x == median]
+  } else {
+    x_lim <- range(x)
+    top <- ggplot(d, aes(x, f)) + geom_line(color = "#552E6B")
+    bottom <- ggplot(d, aes(x, cdf)) + geom_line(color = "gray40")
+    f_median <- 0.5
+  }
+  bottom <- bottom +
+    annotate("segment", x = x_lim[1], xend = median, y = 0.5, yend = 0.5,
+             color = "gray30", linetype = "dotted") +
+    annotate("segment", x = median, xend = median, y = f_median, yend = 0,
+             color = "gray30", arrow = arrow(length = unit(0.12, "cm"))) +
+    scale_y_continuous(breaks = c(0, 0.5, 1), limits = c(0, 1))
+  x_scale <- scale_x_continuous(breaks = scales::breaks_pretty(n = 4))
+  list(top + x_scale + coord_cartesian(xlim = x_lim) + labs(title = title, x = NULL, y = NULL),
+       bottom + x_scale + coord_cartesian(xlim = x_lim) + labs(x = "x", y = NULL))
+}
+x_bin <- 0:20
+x_pois <- 0:10
+x_exp <- seq(0, 3, length.out = 301)
+x_norm <- seq(-3.5, 3.5, length.out = 301)
+dist_panels <- list(
+  panel_pair("Bin(20, 0.6)", x_bin, dbinom(x_bin, 20, 0.6), pbinom(x_bin, 20, 0.6),
+             qbinom(0.5, 20, 0.6), discrete = TRUE),
+  panel_pair("Pois(3)", x_pois, dpois(x_pois, 3), ppois(x_pois, 3),
+             qpois(0.5, 3), discrete = TRUE),
+  panel_pair("Exponential(2)", x_exp, dexp(x_exp, 2), pexp(x_exp, 2),
+             qexp(0.5, 2), discrete = FALSE),
+  panel_pair("N(0, 1)", x_norm, dnorm(x_norm), pnorm(x_norm),
+             qnorm(0.5), discrete = FALSE)
+)
+dist_top <- map(dist_panels, 1)
+dist_bottom <- map(dist_panels, 2)
+dist_top[[1]] <- dist_top[[1]] + labs(y = "f(x)")
+dist_bottom[[1]] <- dist_bottom[[1]] + labs(y = "F(x)")
+wrap_plots(c(dist_top, dist_bottom), nrow = 2) &
+  theme(plot.title = element_text(size = 9), axis.title = element_text(size = 9),
+        axis.text = element_text(size = 7))
+```
+
+@fig-recurring shows one member of each family. The two counts have a probability mass at every whole number, and their CDFs rise in steps. The CDFs of the two continuous variables rise smoothly. In each bottom panel, we read the median from the CDF as in @fig-cdf-quantile. For the $\text{Bin}(20, 0.6)$ distribution, $F(11)=`r sprintf("%.2f", pbinom(11, 20, 0.6))`$ lies below $0.5$ and $F(12)=`r sprintf("%.2f", pbinom(12, 20, 0.6))`$ is the first value of the CDF that reaches it. The median is therefore $12$, which is the value that `qbinom(0.5, size = 20, prob = 0.6)` returns.
+
+The table in @sec-notation lists the notation and the R functions for every distribution in this book. Exercise 1.5 asks you to look up three distributions that the boxes do not cover.
+
+## Multivariate distributions {#sec-joint-distributions}
+
+So far, we have described one random variable at a time. The models in this book involve several random variables at once, such as a parameter and the data, the parameters of a model, or a series of observations. The distribution of several random variables together is called a **multivariate distribution**. In this section, we define the joint, marginal, and conditional distributions of $d$ random variables $X_1,\ldots,X_d$. We illustrate these concepts with two variables, the **bivariate** case, which is enough to show how the distributions are related and allows us to draw them.
+
+Our first example concerns the weather. Sara has the impression that her train is late more often on cold mornings because frost causes problems on the tracks. Let $X_1$ be the temperature in degrees Celsius when her morning train departs on a winter day, and let $X_2$ indicate whether that train is on time, with $X_2=1$ if it is at most three minutes late and $X_2=0$ if it is later. What is the probability of an on-time train on a cold morning? And if we know that her train was late, what can we infer about the temperature at the time? To answer these questions, we need the distribution of the two variables together.
+
+### Joint distributions
+
+The **joint distribution** of $X_1,\ldots,X_d$ describes the probability distribution over the possible values of all $d$ variables together. For discrete variables, it is given by a joint pmf, $f(x_1,\ldots,x_d)=P(X_1=x_1,\ldots,X_d=x_d)$, which sums to one over all combinations of values. For continuous variables, it is given by a joint pdf $f(x_1,\ldots,x_d)$. The probability that the variables fall in a region is the integral of the joint pdf over that region, and the integral over all values is one. A joint distribution can also combine discrete and continuous variables. We then sum over the possible values of the discrete variables and integrate over the continuous variables.
+
+We specify the joint distribution of temperature and the on-time indicator in two steps. First, we model the temperature on a winter morning with a Normal distribution with mean 3 and standard deviation 4, $X_1\sim\text{N}(3,4^2)$. Second, we specify how the probability of an on-time train depends on temperature. On mild mornings, the train is on time with probability 0.85. As the temperature drops below freezing, this probability decreases smoothly, eventually leveling off at 0.50 in hard frost. To describe this relationship, we use the CDF $G$ of a $\text{N}(-2,2^2)$ distribution. We use this CDF only because it provides a smooth curve that rises from zero to one as temperature increases, not because it describes the distribution of temperature. The probability of an on-time train at temperature $x_1$ is then
+$$
+P(X_2=1\mid X_1=x_1)=0.50+0.35\,G(x_1),
+$$
+where the vertical bar reads “given”. For each fixed temperature, the probabilities of a late and an on-time train define a distribution of $X_2$. It is the distribution of $X_2$ given that $X_1=x_1$, which is called a **conditional distribution**, and we write its pmf as $f(x_2\mid x_1)$.
+
+The joint distribution of temperature and the on-time indicator is the product of the pdf of temperature and the conditional pmf of the on-time indicator:
+$$
+f(x_1,x_2)=f(x_1)\,f(x_2\mid x_1).
+$$
+It is a density in $x_1$ and a probability mass in $x_2$. In R, we write the on-time probability as a function of temperature and use `dbinom()` with a single trial for the conditional pmf:
+
+```{r}
+p_on_time <- function(temp) 0.50 + 0.35 * pnorm(temp, mean = -2, sd = 2)
+f_weather <- function(temp, on_time) {
+  dnorm(temp, mean = 3, sd = 4) *
+    dbinom(on_time, size = 1, prob = p_on_time(temp))
+}
+p_on_time(c(-5, 0, 5))
+```
+
+The on-time probability is about `r round(p_on_time(-5), 2)` at $-5$ degrees, `r round(p_on_time(0), 2)` at the freezing point, and `r round(p_on_time(5), 2)` at 5 degrees. @fig-joint-weather shows how the two parts of the model combine into a joint distribution.
+
+The top left panel shows the pdf of temperature. The shaded area gives the probability that the temperature is below freezing. The top right panel shows how the probability of an on-time train depends on temperature. At each temperature, this probability determines how much of the temperature density is assigned to an on-time train and how much to a late train.
+
+The result is shown in the bottom left panel. The temperature density is divided into two parts: gray for an on-time train and purple for a late train. At every temperature, the two parts add up to the original density. The areas under these parts give the probabilities of an on-time and a late train, respectively.
+
+The bottom right panel shows what a late train tells us about the temperature. The purple curve is the distribution of temperature among mornings when the train was late, and the dashed curve is the distribution across all mornings. Late trains are more common on cold mornings, so knowing that the train was late shifts the distribution toward lower temperatures. This is the conditional distribution of temperature given a late train, which we examine below.
+
+```{r}
+#| label: fig-joint-weather
+#| echo: false
+#| fig-cap: "The joint distribution of the temperature $X_1$ on a winter morning and the on-time indicator $X_2$ of Sara's train. Top left: the marginal density of temperature, with the shaded area giving the probability of a morning below 0 degrees Celsius. Top right: the probability that the train is on time, conditional on temperature. Bottom left: the joint distribution, with the temperature density divided into a part for late trains (purple) and a part for on-time trains (gray). The areas of these parts give the marginal probabilities of a late and an on-time train. Bottom right: the conditional density of temperature given a late train (purple), obtained by dividing the purple part in the bottom left panel by its area. The dashed curve shows the marginal density of temperature. The dotted line marks 0 degrees."
+#| fig-height: 4.6
+weather_grid <- tibble(x = seq(-12, 16, length.out = 561)) |>
+  mutate(dens = dnorm(x, 3, 4), p = p_on_time(x), late = f_weather(x, 0))
+weather_late <- integrate(f_weather, -Inf, Inf, on_time = 0)$value
+weather_frost <- pnorm(0, 3, 4)
+percent <- function(p) paste0(round(100 * p), "%")
+weather_theme <- theme(axis.title = element_text(size = 9), axis.text = element_text(size = 8))
+p_temp <- ggplot(weather_grid, aes(x, dens)) +
+  geom_area(data = filter(weather_grid, x <= 0), fill = "gray80") +
+  geom_line(color = "gray30") +
+  annotate("text", x = -8, y = 0.035, label = paste0("below zero\n", percent(weather_frost)),
+           size = 2.8, lineheight = 0.9) +
+  labs(x = "Temperature (°C)", y = "Density") + weather_theme
+p_curve <- ggplot(weather_grid, aes(x, p)) +
+  geom_hline(yintercept = c(0.50, 0.85), linetype = "dotted", color = "gray60") +
+  geom_line(color = "#552E6B", linewidth = 0.9) +
+  scale_y_continuous(limits = c(0, 1), breaks = c(0, 0.25, 0.50, 0.85, 1)) +
+  labs(x = "Temperature (°C)", y = "P(on time | temperature)") + weather_theme
+p_split <- ggplot(weather_grid, aes(x)) +
+  geom_area(aes(y = dens), fill = "gray85") +
+  geom_area(aes(y = late), fill = "#552E6B", alpha = 0.75) +
+  geom_line(aes(y = dens), color = "gray30") +
+  annotate("text", x = 3.5, y = 0.05, label = paste0("on time\n", percent(1 - weather_late)),
+           size = 2.8, lineheight = 0.9) +
+  annotate("text", x = -8, y = 0.03, label = paste0("late\n", percent(weather_late)),
+           size = 2.8, color = "#552E6B", lineheight = 0.9) +
+  labs(x = "Temperature (°C)", y = "Density") + weather_theme
+p_given_late <- ggplot(weather_grid, aes(x)) +
+  geom_vline(xintercept = 0, linetype = "dotted", color = "gray60") +
+  geom_line(aes(y = dens), linetype = "dashed", color = "gray40") +
+  geom_line(aes(y = late / weather_late), color = "#552E6B", linewidth = 0.9) +
+  annotate("text", x = 11, y = 0.085, label = "all mornings", size = 2.8, color = "gray40") +
+  annotate("text", x = -8, y = 0.07, label = "late train", size = 2.8, color = "#552E6B") +
+  labs(x = "Temperature (°C)", y = "Density") + weather_theme
+(p_temp | p_curve) / (p_split | p_given_late)
+```
+
+### Marginal distributions
+
+What is the probability that Sara's train is on time on a winter morning if we do not know the temperature? We must account for every possible temperature. We do this by integrating the joint distribution over all values of the variable we are not interested in:
+$$
+f(x_2)=\int_{-\infty}^{\infty} f(x_1,x_2)\,dx_1.
+$$
+This is the **marginal distribution** of $X_2$. More generally, the marginal distribution of some of the $d$ variables is obtained by integrating the joint distribution over the other variables, or by summing over them when they are discrete. We evaluate the integral numerically for a late and an on-time train:
+
+```{r}
+p_late <- integrate(f_weather, -Inf, Inf, on_time = 0)$value
+p_on   <- integrate(f_weather, -Inf, Inf, on_time = 1)$value
+c(late = p_late, on_time = p_on, total = p_late + p_on)
+```
+
+The two probabilities add to one. On a winter morning, Sara's train is on time with probability `r sprintf("%.2f", p_on)` and late with probability `r sprintf("%.2f", p_late)`. These probabilities correspond to the gray and purple areas in the bottom left panel of @fig-joint-weather.
+
+We can also obtain the marginal density of temperature by summing the joint distribution over the two values of $X_2$. Because the conditional probabilities add to one at every temperature, $f(x_1,0)+f(x_1,1)=f(x_1)$. This recovers the $\text{N}(3,4^2)$ density we started with.
+
+### Conditional distributions
+
+Now suppose that Sara's train is late. What does that tell us about the temperature? Sara is asking for the distribution of temperature given a late train, $X_2=0$. This is again a conditional distribution, now of $X_1$ given $X_2$. We obtain it from the joint distribution by restricting it to the observed value of $X_2$ and rescaling the result so that it integrates to one:
+$$
+f(x_1\mid x_2)=\frac{f(x_1,x_2)}{f(x_2)}.
+$$
+In the bottom left panel of @fig-joint-weather, the restriction to a late train is the purple part, and its area is the marginal probability of a late train, $P(X_2=0)\approx`r sprintf("%.2f", p_late)`$. Dividing the purple part by its area gives the purple curve in the bottom right panel, which is the conditional density of temperature given a late train. In R, we divide the joint distribution for a late train by `p_late`:
+
+```{r}
+f_temp_given_late <- function(temp) f_weather(temp, on_time = 0) / p_late
+integrate(f_temp_given_late, -Inf, Inf)   # the conditional density integrates to one
+integrate(f_temp_given_late, -Inf, 0)     # P(X1 < 0 | X2 = 0)
+pnorm(0, mean = 3, sd = 4)                # P(X1 < 0)
+```
+
+A late train raises the probability that the temperature was below freezing from `r round(pnorm(0, 3, 4), 2)` to `r round(integrate(f_temp_given_late, -Inf, 0)$value, 2)`. Frost is still unlikely because mornings above zero are much more common than mornings below zero, so most late trains still depart on mornings above zero.
+
+::: {.quiz title="Quiz yourself!"}
+Suppose instead that Sara's train was on time. Is the probability that the temperature was below freezing higher or lower than `r round(pnorm(0, 3, 4), 2)`, its value across all winter mornings? Decide before you compute anything, and then say how you would compute it with `f_weather()` and `p_on`.
+:::
+
+Substituting the product representation of the joint distribution gives
+$$
+f(x_1\mid x_2)=\frac{f(x_1)\,f(x_2\mid x_1)}{f(x_2)}.
+$$
+This formula is **Bayes' rule**. It gives the conditional distribution of temperature given the on-time indicator in terms of the distribution of temperature and the conditional distribution of the on-time indicator given temperature.
+
+We can also recover the conditional distribution that we originally specified by dividing the joint distribution by the marginal density of temperature: $f(x_1,x_2)/f(x_1)=f(x_2\mid x_1)$. The same principle applies to $d$ variables. The conditional distribution of some variables given the others is the joint distribution divided by the marginal distribution of the variables being conditioned on.
+
+### Independence
+
+In the weather example, knowing that Sara's train was late changed the distribution of temperature. The two variables are therefore dependent. Random variables are **independent** when learning the value of one does not change the distribution of the other. For two variables, this means that $f(x_2\mid x_1)=f(x_2)$ for every $x_1$, or equivalently that their joint distribution is the product of their marginal distributions, $f(x_1,x_2)=f(x_1)f(x_2)$. In general, $X_1,\ldots,X_d$ are independent when $f(x_1,\ldots,x_d)=f(x_1)\cdots f(x_d)$.
+
+The temperature and the on-time indicator would be independent if the probability of an on-time train were the same at every temperature. The conditional distribution of the on-time indicator given temperature would then be identical to its marginal distribution.
+
+Independence can also hold **conditionally**. Sara assumed that her twenty journeys are independent given the on-time probability $\pi$. Under this assumption, the probability of a particular sequence with $y$ on-time arrivals is the product $\pi^y(1-\pi)^{20-y}$, which leads to the Binomial distribution. However, the journeys are not independent when we account for uncertainty about $\pi$. Observing a run of on-time trains makes higher values of $\pi$ more plausible, and therefore increases the probability that the next train will be on time.
+
+### Sums and averages {#sec-sums-averages}
+
+Many quantities in this book are sums or averages of random variables. We will repeatedly use three rules for their expectations and variances. For random variables $X$ and $Y$ and constants $a$ and $b$, we have
+$$
+E[aX+bY]=aE[X]+bE[Y],\qquad
+\text{Var}(a+bX)=b^2\,\text{Var}(X),
+$$
+and if $X$ and $Y$ are independent, we also have
+$$
+\text{Var}(X+Y)=\text{Var}(X)+\text{Var}(Y).
+$$
+The first rule holds whether or not the variables are independent, whereas the third requires independence.
+
+Let's apply these rules to the average $\bar X=\frac{1}{N}\sum_{i=1}^{N}X_i$ of $N$ independent variables with the same mean $\mu$ and variance $\sigma^2$. The first rule gives $E[\bar X]=\mu$. The third rule shows that the sum has variance $N\sigma^2$, and the second rule, with $b=1/N$, then gives
+$$
+\text{Var}(\bar X)=\frac{\sigma^2}{N}.
+$$
+The standard deviation of an average is therefore $\sigma/\sqrt N$. In @sec-simulation, we use this result to quantify the accuracy of a simulation.
+
+We can also compute an expectation by first conditioning on another random variable and then averaging over its distribution. This is the **law of total expectation**, $E[Y]=E[E[Y\mid X]]$. For example, let $Y$ be the number of on-time trains among Sara's twenty journeys. Given the on-time probability $\pi$, the on-time indicator of each journey has expectation $\pi$, so $E[Y\mid\pi]=20\pi$. Averaging over Sara's prior distribution gives $E[Y]=E[E[Y\mid\pi]]=20\,E[\pi]=20\times 7/12\approx 11.67$.
+
+## Transformations of random variables {#sec-change-of-variables}
+
+Sara's colleague Joost prefers to think about punctuality in terms of odds. If three trains are on time for every late one, the odds are 3 and the on-time probability is $3/4$. In general, the **odds** are $\omega=\pi/(1-\pi)$, and we recover the probability through $\pi=\omega/(1+\omega)$. Sara's $\text{Beta}(7,5)$ prior describes her beliefs about $\pi$, and these beliefs imply a distribution for the odds. But what is this distribution?
+
+A function of a random variable is itself a random variable. In this section, we show how to obtain its distribution. We start with probabilities, which are straightforward, and then turn to densities, which require more care.
+
+### Probabilities carry over
+
+We can describe an event on either scale. The odds exceed 4 exactly when the on-time probability exceeds $4/5$, so that $P(\omega>4)=P(\pi>0.8)$. More generally, the odds increase with $\pi$, so the event $\omega\le w$ is the same as the event $\pi\le w/(1+w)$. The CDF of the odds therefore follows from the CDF of the probability:
+$$
+F_\omega(w)=P(\omega\le w)=P\!\left(\pi\le\frac{w}{1+w}\right)=F_\pi\!\left(\frac{w}{1+w}\right).
+$$
+Until now, the argument of $f$ or $F$ indicated the variable concerned. Because we now have two scales for the same quantity, we add a subscript to make the variable explicit. In R, we compute the CDF of the odds from `pbeta()`:
+
+```{r}
+F_odds <- function(w) pbeta(w / (1 + w), 7, 5)
+1 - F_odds(4)                               # P(odds > 4)
+1 - pbeta(0.8, 7, 5)                        # P(pi > 0.8)
+qbeta(0.5, 7, 5) / (1 - qbeta(0.5, 7, 5))   # the median of the odds
+```
+
+The first two lines give the same probability. Quantiles carry over in the same way. Half of the prior probability lies below the median of $\pi$, and the same half lies below the corresponding odds. The median of the odds is therefore the odds at the median probability, which is what the third line computes.
+
+### Densities need one more factor
+
+Densities do not carry over as easily. The density of the odds is the derivative of its CDF. Using the chain rule, we obtain
+$$
+f_\omega(w)=\frac{d}{dw}F_\pi\!\left(\frac{w}{1+w}\right)
+=f_\pi\!\left(\frac{w}{1+w}\right)\cdot\frac{1}{(1+w)^2}.
+$$
+The first factor is the prior density evaluated at the probability that corresponds to the odds $w$. The second factor is the derivative of $w/(1+w)$. Without this second factor, the result is not a density, as we can verify in R:
+
+```{r}
+d_odds <- function(w) dbeta(w / (1 + w), 7, 5) / (1 + w)^2
+d_plug <- function(w) dbeta(w / (1 + w), 7, 5)   # without the derivative factor
+integrate(d_odds, lower = 0, upper = Inf)
+integrate(d_plug, lower = 0, upper = Inf)
+```
+
+The function with the derivative factor integrates to one, whereas the function without it integrates to more than nine.
+
+Why do we need the second factor? A density is a probability per unit of length, and a transformation changes lengths. The left panel of @fig-odds shows two intervals of on-time probabilities with the same width, $[0.5,0.6]$ and $[0.8,0.9]$. On the odds scale, the first interval becomes $[1,1.5]$ and the second becomes $[4,9]$, which is ten times as long. Each interval retains its probability under the transformation, but that probability is now spread over a different length. The same probability over a longer interval gives a lower density. The factor $1/(1+w)^2$ gives the length of a small interval on the probability scale relative to the length of the corresponding interval on the odds scale.
+
+The right panel of @fig-odds compares the correctly transformed density with the function obtained without the derivative factor. Even after rescaling the latter to integrate to one, the two functions have different shapes. Omitting the derivative factor assigns too little density to small odds and too much to large odds, where the transformation stretches intervals the most.
+
+```{r}
+#| label: fig-odds
+#| echo: false
+#| fig-cap: "From on-time probability to odds. Left: the transformation $\\omega = \\pi/(1-\\pi)$ maps the intervals $[0.5, 0.6]$ and $[0.8, 0.9]$ of equal width to odds intervals of width 0.5 and 5. Right: the density $f_\\omega$ obtained by the change-of-variables formula (purple) and the function without the derivative factor, rescaled to area one (dashed). Odds above 8 are not shown."
+#| fig-height: 3.2
+odds <- function(p) p / (1 - p)
+bands <- tibble(lo = c(0.5, 0.8), hi = c(0.6, 0.9), band = c("a", "b"))
+p_map <- ggplot() +
+  geom_rect(data = bands, aes(xmin = lo, xmax = hi, ymin = 0, ymax = odds(hi), fill = band), alpha = 0.18) +
+  geom_rect(data = bands, aes(xmin = 0, xmax = hi, ymin = odds(lo), ymax = odds(hi), fill = band), alpha = 0.18) +
+  geom_segment(data = bands, aes(x = lo, xend = hi, y = 0, yend = 0, color = band), linewidth = 2) +
+  geom_segment(data = bands, aes(x = 0, xend = 0, y = odds(lo), yend = odds(hi), color = band), linewidth = 2) +
+  geom_line(data = tibble(p = seq(0, 0.91, length.out = 300)), aes(p, odds(p)), color = "gray30") +
+  scale_fill_manual(values = c(a = "gray40", b = "#552E6B"), guide = "none") +
+  scale_color_manual(values = c(a = "gray40", b = "#552E6B"), guide = "none") +
+  scale_x_continuous(breaks = seq(0, 0.9, 0.1)) +
+  scale_y_continuous(breaks = c(0, 1, 1.5, 4, 9)) +
+  coord_cartesian(xlim = c(0, 0.92), ylim = c(0, 9.5), expand = FALSE) +
+  labs(x = expression(pi), y = expression(omega))
+plug_area <- integrate(d_plug, 0, Inf)$value
+p_odds <- ggplot(tibble(w = c(0, 8)), aes(w)) +
+  stat_function(fun = function(w) d_plug(w) / plug_area,
+                linetype = "dashed", color = "gray30", n = 400) +
+  stat_function(fun = d_odds, color = "#552E6B", linewidth = 1, n = 400) +
+  labs(x = expression(omega), y = "Density")
+p_map | p_odds
+```
+
+The same argument applies to any one-to-one transformation, which gives us the following general result.
+
+::: {.bookbox title="Change of variables"}
+Let $Y=g(X)$, where $g$ is a one-to-one transformation with a differentiable inverse $g^{-1}$. The density of $Y$ is
+$$
+f_Y(y)=f_X\!\left(g^{-1}(y)\right)\left|\frac{d}{dy}g^{-1}(y)\right|.
+$$
+The first factor is the density of $X$ at the value that corresponds to $y$. The second factor, called the **Jacobian**, accounts for the change of scale. The absolute value is needed for decreasing transformations, which have a negative derivative. On the log scale, the Jacobian becomes an additive term:
+$$
+\log f_Y(y)=\log f_X\!\left(g^{-1}(y)\right)+\log\left|\frac{d}{dy}g^{-1}(y)\right|.
+$$
+:::
+
+For the odds, we have $g^{-1}(w)=w/(1+w)$ and the Jacobian is $1/(1+w)^2$, in agreement with our derivation above.
+
+We have seen that probabilities and quantiles carry over to the new scale. Expectations, however, do not. For example, the prior mean of the odds is not equal to the odds at the prior mean of $\pi$:
+
+```{r}
+integrate(function(w) w * d_odds(w), lower = 0, upper = Inf)   # mean of the odds
+(7 / 12) / (1 - 7 / 12)   # the odds at the mean of pi
+```
+
+In general, $E[g(X)]$ need not equal $g(E[X])$. To summarize a transformed quantity, we should therefore transform first and then take the expectation.
+
+::: {.quiz title="Quiz yourself!"}
+Let $X\sim\text{Unif}(0,1)$ and $Y=X^2$. Before calculating, decide whether the density of $Y$ is higher near zero or near one. Then derive it with the change-of-variables formula.
+:::
+
+### Two transformations that return later
+
+**Log-odds.** The odds are positive, but their logarithm, the **log-odds** $\psi=\log\{\pi/(1-\pi)\}$, can take any real value. The inverse transformation is $\pi=e^\psi/(1+e^\psi)$, which is implemented in R as `plogis()`. Its derivative is
+$$
+\frac{d\pi}{d\psi}=\frac{e^\psi}{(1+e^\psi)^2}=\pi(1-\pi).
+$$
+The density of the log-odds is therefore $f_\psi(\psi)=f_\pi(\pi)\,\pi(1-\pi)$, where $\pi$ is computed from $\psi$, and the log Jacobian is $\log\pi+\log(1-\pi)$. We can verify that this density integrates to one:
+
+```{r}
+d_logodds <- function(psi) {
+  p <- plogis(psi)
+  dbeta(p, 7, 5) * p * (1 - p)
+}
+integrate(d_logodds, lower = -Inf, upper = Inf)
+```
+
+A variable that can take any real value is convenient for algorithms that propose new values by adding a random step, because such a step cannot leave the set of possible values. For this reason, we propose new values for a standard deviation on the log scale in @sec-metropolis-hastings. Transformed scales are also used to specify prior distributions, as we do for the log-odds in @sec-bayes-recap. When transforming a density from one scale to another, we must account for the Jacobian.
+
+**Location and scale.** Let $X=\mu+\sigma Z$ with $\sigma>0$. The inverse transformation is $z=(x-\mu)/\sigma$, with derivative $1/\sigma$, so that
+$$
+f_X(x)=\frac{1}{\sigma}\,f_Z\!\left(\frac{x-\mu}{\sigma}\right).
+$$
+If $Z$ has a standard Normal distribution, with mean zero and variance one, this is the density of the Normal distribution with mean $\mu$ and variance $\sigma^2$, which we write as $\text{N}(\mu,\sigma^2)$. Thus, every Normal variable is a shifted and rescaled standard Normal variable. The rules of @sec-sums-averages confirm its mean, $\mu+\sigma E[Z]=\mu$, and its variance, $\sigma^2\,\text{Var}(Z)=\sigma^2$. The proposals in @sec-metropolis have this form, where $\mu$ is the current state of the algorithm and $\sigma$ is the step size.
+
+### A variable transformed by its own CDF {#sec-pit}
+
+What happens if we transform a random variable using its own CDF? Let $X$ be a continuous random variable with a strictly increasing CDF $F$, and define $U=F(X)$. The new variable $U$ lies between zero and one. For any $u$ in this range, the event $F(X)\le u$ is the same as the event $X\le F^{-1}(u)$, so
+$$
+P(U\le u)=P\!\left(X\le F^{-1}(u)\right)=F\!\left(F^{-1}(u)\right)=u.
+$$
+This is the CDF of a uniform distribution on $(0,1)$. Thus, whatever the distribution of $X$, its cumulative probability $F(X)$ is uniformly distributed. This result is known as the **probability integral transform**. For Sara, it means that under her prior distribution, $\pi$ is equally likely to fall in any of ten intervals that each contain one tenth of the prior probability.
+
+The argument also works in the other direction. Suppose we start with $U\sim\text{Unif}(0,1)$ and define $X=F^{-1}(U)$. Because $F$ is increasing, the events $F^{-1}(U)\le x$ and $U\le F(x)$ are the same, so
+$$
+P(X\le x)=P\!\left(F^{-1}(U)\le x\right)=P\!\left(U\le F(x)\right)=F(x).
+$$
+The last equality holds because a uniform variable falls below any number $u$ in $[0,1]$ with probability $u$. The variable $X$ therefore has CDF $F$. Thus, transforming a uniform variable using a quantile function gives a variable with the distribution to which that quantile function belongs.
+
+We can verify both directions using Sara's prior:
+
+```{r}
+set.seed(1953)
+pi_draws <- rbeta(10000, 7, 5)
+# every prior draw replaced by its cumulative probability
+u_draws <- pbeta(pi_draws, 7, 5)
+# uniform draws pushed through the quantile function
+x_draws <- qbeta(runif(10000), 7, 5)
+```
+
+```{r}
+#| label: fig-pit
+#| echo: false
+#| fig-cap: "A variable transformed by its own CDF, and a uniform variable transformed by a quantile function. Left: 10,000 draws from the Beta(7,5) prior, each replaced by its cumulative probability. The histogram is flat, with the Unif(0,1) density dashed. Right: 10,000 uniform draws pushed through the Beta(7,5) quantile function, with the Beta(7,5) density overlaid."
+#| fig-height: 2.9
+p_u <- ggplot(tibble(u = u_draws), aes(u)) +
+  geom_histogram(aes(y = after_stat(density)), breaks = seq(0, 1, 0.05), fill = "#ECECEC", color = "white") +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  labs(x = expression(F(pi)), y = "Density")
+p_x <- ggplot(tibble(x = x_draws), aes(x)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 40, fill = "#ECECEC", color = "white") +
+  stat_function(fun = dbeta, args = list(shape1 = 7, shape2 = 5), color = "#552E6B", linewidth = 1) +
+  labs(x = expression(F^{-1} * (U)), y = "Density")
+p_u | p_x
+```
+
+@fig-pit illustrates both transformations. The cumulative probabilities of the prior draws follow a uniform distribution, while the transformed uniform draws follow the $\text{Beta}(7,5)$ distribution. The second direction is particularly useful for computation, because if we can generate uniform draws and evaluate a quantile function, we can generate draws from the corresponding distribution. In @sec-simulation, we use this result to construct a sampling method.
+
+### More than one variable
+
+The change-of-variables formula has a version for several variables. In one dimension, a transformation changes lengths, and the Jacobian accounts for this change in the density. In two dimensions, a transformation changes areas. For example, a linear transformation maps a square to a parallelogram. The transformed pair of variables lies in the parallelogram with the same probability as the original pair lies in the square. If the parallelogram is smaller, the same probability lies in a smaller area, and the density is higher. For a linear transformation, the absolute value of the determinant of its matrix is the factor by which areas change.
+
+More generally, let $\mathbf{X}=(X_1,\ldots,X_d)$ have joint density $f_{\mathbf X}$, and let $\mathbf{Y}=g(\mathbf{X})$, where $g$ is a one-to-one transformation with a differentiable inverse $\mathbf{x}=g^{-1}(\mathbf{y})$. Then
+$$
+f_{\mathbf Y}(\mathbf y)=f_{\mathbf X}\!\left(g^{-1}(\mathbf y)\right)\left|\det J(\mathbf y)\right|,
+$$
+where $J(\mathbf y)$ is the $d\times d$ matrix of partial derivatives of the inverse transformation. Its entry in row $i$ and column $j$ is $\partial x_i/\partial y_j$, the derivative of $x_i$ with respect to $y_j$ when the other components of $\mathbf y$ are held fixed. The absolute value of its determinant is the Jacobian. In two dimensions, it accounts for changes in area, and in higher dimensions, for changes in volume. We work out two special cases.
+
+In the first case, every variable is transformed separately, so that $y_j$ depends only on $x_j$. The matrix $J$ is then diagonal, and the determinant of a diagonal matrix is the product of its diagonal entries. The Jacobian is therefore the product of the one-dimensional Jacobians, and the log Jacobian is the sum of their logarithms. For example, suppose we rewrite a model with a mean $\mu$ and a standard deviation $\sigma$ in terms of $y_1=\mu$ and $y_2=\log\sigma$. The inverse transformation is $\mu=y_1$ and $\sigma=e^{y_2}$. The mean is not transformed and contributes a factor of one. The derivative of $e^{y_2}$ with respect to $y_2$ is $e^{y_2}=\sigma$. The Jacobian is therefore $1\times\sigma=\sigma$, which is also the Jacobian of the transformation $y_2=\log\sigma$ of the standard deviation alone.
+
+In the second case, the transformation is linear. We write it as $\mathbf{X}=A\mathbf{Z}$ for an invertible matrix $A$, so that $\mathbf Z$ holds the original variables and $\mathbf X$ the transformed variables. The inverse transformation is $\mathbf z=A^{-1}\mathbf x$, and its matrix of partial derivatives is $A^{-1}$. Because $\det(A^{-1})=1/\det A$, the change-of-variables formula becomes
+$$
+f_{\mathbf X}(\mathbf x)=\frac{f_{\mathbf Z}(A^{-1}\mathbf x)}{\left|\det A\right|}.
+$$
+The transformation multiplies every area, or every volume in more than two dimensions, by $|\det A|$, and the density is divided by the same factor.
+
+To illustrate, let $Z_1$ and $Z_2$ be independent standard Normal variables. Because they are independent, their joint density is the product of two standard Normal densities, $f_{\mathbf Z}(z_1,z_2)=\frac{1}{2\pi}\exp\{-(z_1^2+z_2^2)/2\}$. We choose a number $\rho$ with $-1<\rho<1$ and define
+$$
+X_1=Z_1,\qquad X_2=\rho Z_1+\sqrt{1-\rho^2}\,Z_2.
+$$
+The first variable is unchanged, and the second combines the two independent variables. In matrix form, this is $\mathbf X=A\mathbf Z$ with
+$$
+A=\begin{pmatrix}1 & 0\\ \rho & \sqrt{1-\rho^2}\end{pmatrix}.
+$$
+For a two-by-two matrix, the determinant is the product of the diagonal entries minus the product of the other two entries. Here, $\det A=1\times\sqrt{1-\rho^2}-0\times\rho=\sqrt{1-\rho^2}$.
+
+To obtain the joint density of $X_1$ and $X_2$, we express the original variables in terms of the transformed variables. From the definitions above, $z_1=x_1$ and $z_2=(x_2-\rho x_1)/\sqrt{1-\rho^2}$. Substituting these expressions into $f_{\mathbf Z}$ and dividing by the determinant gives
+$$
+f_{\mathbf X}(x_1,x_2)=\frac{1}{2\pi\sqrt{1-\rho^2}}
+\exp\!\left\{-\frac{x_1^2-2\rho x_1x_2+x_2^2}{2(1-\rho^2)}\right\}.
+$$
+This is the density of the **bivariate Normal distribution** with means zero, variances one, and correlation $\rho$. We apply the transformation to 5,000 draws, using $\rho = 0.9$:
+
+```{r}
+set.seed(1953)
+rho <- 0.9
+z1 <- rnorm(5000)
+z2 <- rnorm(5000)
+x1 <- z1
+x2 <- rho * z1 + sqrt(1 - rho^2) * z2
+c(sd_x1 = sd(x1), sd_x2 = sd(x2), correlation = cor(x1, x2))
+```
+
+```{r}
+#| label: fig-bvn-transform
+#| echo: false
+#| fig-cap: "A linear transformation of two independent standard Normal variables with $\\rho = 0.9$. Left: 5,000 draws of $(Z_1, Z_2)$ and a square with sides of length one. Right: the same draws after the transformation, which have a correlation of 0.9. The square has become a parallelogram whose area is $\\sqrt{1 - \\rho^2} \\approx 0.44$, the determinant of the transformation."
+#| fig-height: 3.3
+square <- tibble(z1 = c(0, 1, 1, 0, 0), z2 = c(0, 0, 1, 1, 0)) |>
+  mutate(x1 = z1, x2 = rho * z1 + sqrt(1 - rho^2) * z2)
+p_z <- ggplot(tibble(z1, z2), aes(z1, z2)) +
+  geom_point(size = 0.3, alpha = 0.35, color = "gray55") +
+  geom_polygon(data = square, fill = "#552E6B", alpha = 0.35, color = "#552E6B") +
+  coord_equal(xlim = c(-3.5, 3.5), ylim = c(-3.5, 3.5)) +
+  labs(x = expression(z[1]), y = expression(z[2]))
+p_x12 <- ggplot(tibble(x1, x2), aes(x1, x2)) +
+  geom_point(size = 0.3, alpha = 0.35, color = "gray55") +
+  geom_polygon(data = square, fill = "#552E6B", alpha = 0.35, color = "#552E6B") +
+  coord_equal(xlim = c(-3.5, 3.5), ylim = c(-3.5, 3.5)) +
+  labs(x = expression(x[1]), y = expression(x[2]))
+p_z | p_x12
+```
+
+The transformed draws have standard deviations close to one and a correlation close to 0.9. @fig-bvn-transform shows what the transformation does to an area. The square in the left panel has area one, and the parallelogram in the right panel has area $\sqrt{1-\rho^2}\approx 0.44$. The pair $(X_1,X_2)$ lies in the parallelogram with the same probability as $(Z_1,Z_2)$ lies in the square. The same probability over a smaller area gives a higher density, which is why $f_{\mathbf Z}$ is divided by $|\det A|$.
+
+The construction also gives us the marginal distribution of $X_1$ and the conditional distribution of $X_2$ given $X_1$. The first variable is $Z_1$ itself, so $X_1\sim\text{N}(0,1)$. Given $X_1=x_1$, the second variable is $\rho x_1+\sqrt{1-\rho^2}\,Z_2$. Because $Z_2$ is independent of $Z_1$, it still has a standard Normal distribution given $X_1=x_1$. The second variable is then a shifted and rescaled standard Normal variable, so that
+$$
+X_2\mid X_1=x_1\;\sim\;\text{N}\!\left(\rho x_1,\;1-\rho^2\right).
+$$
+The joint density is the product of this marginal density and this conditional density, as in @sec-joint-distributions. We will use this correlated pair as a test case for the sampling algorithms in @sec-metropolis and @sec-gibbs.
+
+Finally, some functions combine variables and cannot be inverted. For example, a sum $X_1+X_2$ is a single number computed from two. To obtain its density, we must integrate the joint density over all pairs that have the same sum. This integral may need to be evaluated numerically. In @sec-simulation, we take a different approach. If we can draw $X_1$ and $X_2$ jointly, adding their draws gives draws of the sum, without having to compute the integral.
+
+## Chapter summary
+
+In this chapter, you reviewed the probability theory that the rest of the book builds on.
+
+- A **density** assigns probabilities to intervals through areas. **Expectations** are probability-weighted sums, $\sum_x g(x)f(x)$, or integrals, $\int g(x)f(x)\,dx$, and means, variances, and event probabilities can all be written this way. The **CDF** is $F(x)=P(X\le x)$, and for a continuous, strictly increasing CDF, the **quantile function** $F^{-1}$ is its inverse.
+- A **multivariate distribution** describes several random variables together. The **joint distribution** of two variables is the product of a marginal and a conditional distribution, $f(x,y)=f(x)f(y\mid x)$. Integrating or summing out one variable gives the **marginal distribution** of the other. Restricting the joint distribution to an observed value and rescaling gives a **conditional distribution**, which is Bayes' rule. The posterior is proportional to the product of prior and likelihood.
+- Expectations of sums add. Variances of sums add when the variables are **independent**, and an average of $N$ independent variables with variance $\sigma^2$ has variance $\sigma^2/N$.
+- Under a transformation, probabilities and quantiles carry over to the new scale, expectations do not, and densities acquire a **Jacobian** factor, $f_Y(y)=f_X(g^{-1}(y))\,|dg^{-1}(y)/dy|$. For several variables the factor is the absolute determinant of the matrix of partial derivatives of the inverse transformation.
+- A continuous variable transformed by its own CDF is uniformly distributed, and a uniform variable transformed by a quantile function $F^{-1}$ has CDF $F$.
+- A linear transformation of two independent standard Normal variables gives the **bivariate Normal distribution** with correlation $\rho$, whose conditional distributions are $\text{N}(\rho x_1, 1-\rho^2)$.
+
+## Quiz answers
+
+**Quiz 1.** $P(0.6 < \pi < 0.8) = E[g(\pi)]$ with $g(\pi) = \mathbb{1}\{0.6 < \pi < 0.8\}$, the function that equals one inside the interval and zero outside it, and the expectation taken under the $\text{Beta}(7, 5)$ prior. Its value is `pbeta(0.8, 7, 5) - pbeta(0.6, 7, 5)` $= `r round(pbeta(0.8, 7, 5) - pbeta(0.6, 7, 5), 3)`$.
+
+**Quiz 2.** It is lower. The probability of frost across all mornings is an average of the probability of frost given a late train and the probability of frost given an on-time train, weighted by the probabilities of a late and an on-time train:
+$$
+P(X_1<0)=P(X_1<0\mid X_2=0)\,P(X_2=0)+P(X_1<0\mid X_2=1)\,P(X_2=1).
+$$
+A late train raised the probability of frost to `r round(integrate(f_temp_given_late, -Inf, 0)$value, 2)`, so an on-time train must lower it below `r round(pnorm(0, 3, 4), 2)`. The conditional density of temperature given an on-time train is `f_weather(temp, on_time = 1) / p_on`, and integrating it over the temperatures below zero gives `r round(integrate(f_weather, -Inf, 0, on_time = 1)$value / p_on, 2)`.
+
+**Quiz 3.** Squaring moves every value in $(0,1)$ toward zero and compresses the values near zero the most. The interval $[0, 0.1]$ of $X$ becomes the interval $[0, 0.01]$ of $Y$, with the same probability on a tenth of the length, so the density of $Y$ is higher near zero. The inverse transformation is $g^{-1}(y)=\sqrt{y}$ with derivative $1/(2\sqrt{y})$, and $f_X=1$ on $(0,1)$, so $f_Y(y)=1/(2\sqrt{y})$ for $0<y<1$. The density is unbounded near zero and equals $1/2$ at one.
+
+## Exercises
+
+### Conceptual exercises
+
+::: {.exercise}
+**Exercise 1.1 (Densities and probabilities)**
+Sara's prior is $\pi\sim\text{Beta}(7,5)$.
+
+a. Evaluate the prior density at $\pi=0.6$ with `dbeta()`. The value exceeds one. Explain why this does not contradict the rules of probability.
+b. Compute the prior probability that $\pi$ lies between 0.55 and 0.65 with `pbeta()`. Compare it with the density at 0.6 multiplied by the width of the interval, and explain why the two numbers are close.
+c. Compute the first and third quartiles of the prior with `qbeta()`, and check with `pbeta()` that half of the prior probability lies between them.
+:::
+
+::: {.exercise}
+**Exercise 1.2 (A joint distribution in a table)**
+In a study of a memory strategy, each participant either receives training ($X=1$) or does not ($X=0$), and the number $Y$ of items recalled is scored as low, medium, or high. The joint distribution of $X$ and $Y$ is
+
+| | low | medium | high |
+|---|---:|---:|---:|
+| $X=0$ | 0.20 | 0.20 | 0.10 |
+| $X=1$ | 0.10 | 0.15 | 0.25 |
+
+a. Compute the marginal distributions of $X$ and of $Y$.
+b. Compute the conditional distribution of $Y$ given $X=1$ and the conditional distribution of $X$ given a high score.
+c. Are $X$ and $Y$ independent? Give the joint distribution that two independent variables with these marginal distributions would have.
+:::
+
+::: {.exercise}
+**Exercise 1.3 (Two readings of one formula)**
+Consider $f(y\mid\pi)=\binom{20}{y}\pi^y(1-\pi)^{20-y}$ from Sara's model.
+
+a. Fix $\pi=0.6$ and add $f(y\mid\pi)$ over $y=0,\ldots,20$ with `dbinom()`. What is the total, and why?
+b. Fix $y=16$ and integrate $f(16\mid\pi)$ over $\pi$ from zero to one with `integrate()`. The result is not one. Explain why $f(16\mid\pi)$, as a function of $\pi$, is not a density.
+c. Use Bayes' rule to turn $f(16\mid\pi)$ into a density of $\pi$ under Sara's $\text{Beta}(7,5)$ prior. What do you multiply by, and what do you divide by? Check that the result integrates to one.
+:::
+
+::: {.exercise}
+**Exercise 1.4 (What a transformation does)**
+Let $X\sim\text{Unif}(0,1)$. For each transformation, say in words where on its range the density of $Y$ is high and where it is low, and then derive the density with the change-of-variables formula.
+
+a. $Y=1+2X$.
+b. $Y=\sqrt{X}$.
+c. $Y=-\log X$. Which named distribution is this?
+d. For the variable in part c, compute $E[Y]$ and compare it with $-\log E[X]$.
+:::
+
+### Practical exercises
+
+::: {.exercise}
+**Exercise 1.5 (Looking up a distribution)**
+The boxes in @sec-recurring-examples cover four distributions. For most other distributions, the English Wikipedia article is a quick reference. The summary box at the top right of an article lists the parameters, the support, the pdf or pmf, and the CDF of the distribution, and often also its quantile function, mean, and variance. Look up the [Gamma](https://en.wikipedia.org/wiki/Gamma_distribution), the [logistic](https://en.wikipedia.org/wiki/Logistic_distribution), and the [Laplace](https://en.wikipedia.org/wiki/Laplace_distribution) distribution. The Gamma and Laplace distributions return later in this book, and you have already used a function of the logistic distribution in this chapter.
+
+a. For each of the three distributions, write down the parameters, the support, the pdf, the CDF, the quantile function, the mean, and the variance. If the article does not give one of these as a formula in the parameters, write down what it says instead.
+b. The article on the Gamma distribution gives two parameterizations. This book uses a shape $s$ and a rate $r$, as listed in @sec-notation. Write the pdf in this parameterization as an R function, using `gamma()` for the Gamma function $\Gamma(\cdot)$, and compare it with `dgamma(x, shape = 2, rate = 4)` at a few values of $x$. What is the mean of the $\text{Gamma}(2,4)$ distribution according to the article? Check your answer with `integrate()`.
+c. Write the CDF and the quantile function of the logistic distribution with location $0$ and scale $1$. Which function from @sec-change-of-variables is this CDF, and which transformation of a probability is the quantile function? Check your answers with `plogis()` and `qlogis()`. According to @sec-pit, what is the distribution of the log-odds $\psi$ when $\pi\sim\text{Unif}(0,1)$?
+d. Base R has no functions for the Laplace distribution. Write `dlaplace()`, `plaplace()`, and `qlaplace()` from the formulas in the article. The CDF and the quantile function each have two cases, for which `ifelse()` is convenient. Check that your density integrates to one with `integrate()`, and that `plaplace(qlaplace(u))` returns `u` for a few values of `u`.
+:::
+
+::: {.exercise}
+**Exercise 1.6 (The log-Normal density)**
+Let $Z\sim\text{N}(\mu,\sigma^2)$ and $X=e^Z$. The distribution of $X$ is called log-Normal.
+
+a. Derive the density of $X$ with the change-of-variables formula.
+b. Write your density as an R function and compare it with `dlnorm(x, meanlog = mu, sdlog = sigma)` for $\mu=0$, $\sigma=0.5$, and a few values of $x$.
+c. Generate 10,000 draws of $Z$ with `rnorm()`, transform them, and overlay your density on a histogram of the transformed draws.
+d. Compute the median and the mean of $X$, the median from the median of $Z$ and the mean with `integrate()`. Which of the two equals $e^\mu$, and why?
+:::
+
+::: {.exercise}
+**Exercise 1.7 (Odds after the data)**
+After counting sixteen on-time trains among twenty, Sara's posterior is $\pi\sim\text{Beta}(23,9)$.
+
+a. Write the posterior density of the odds $\omega=\pi/(1-\pi)$ as an R function and check that it integrates to one.
+b. Compute the posterior probability that the odds exceed 3 in two ways, from the CDF of $\pi$ and by integrating the density of the odds.
+c. Compute the posterior median and the posterior mean of the odds. Compare the mean with the odds at the posterior mean of $\pi$.
+d. Write the posterior density of the log-odds and plot it. Describe how its shape differs from the shape of the posterior density of the odds.
+:::
+
+::: {.exercise}
+**Exercise 1.8 (Cumulative probabilities under the wrong distribution)**
+The probability integral transform holds when a variable is transformed by its own CDF.
+
+a. Generate 10,000 draws from the $\text{Beta}(7,5)$ distribution, transform them with `pbeta(x, 7, 5)`, and draw a histogram. Describe its shape.
+b. Transform the same draws with the CDF of a $\text{Beta}(5,5)$ distribution instead. Describe the histogram, and explain its shape by comparing the means of the two Beta distributions.
+c. Transform the draws with the CDF of a $\text{Beta}(14,10)$ distribution, which has the same mean as the $\text{Beta}(7,5)$ distribution but a smaller variance. Explain the shape of this histogram.
+d. Suppose someone hands you draws and claims that they come from a particular continuous distribution. How could you use this transformation to examine the claim?
+:::
+
+::: {.exercise}
+**Exercise 1.9 (Two variables, two transformations)**
+Let $Z_1$ and $Z_2$ be independent standard Normal variables.
+
+a. Generate 10,000 draws of the pair and transform them into a pair $(X_1,X_2)$ with correlation $\rho=0.6$, as in the chapter. Check the standard deviations and the correlation.
+b. Keep the draws for which $X_1$ lies between 0.9 and 1.1. Compare the mean and the variance of $X_2$ among these draws with the conditional distribution derived in the chapter.
+c. Now consider the transformation $S=Z_1+Z_2$ and $D=Z_1-Z_2$. Write down the inverse transformation and its matrix of partial derivatives, and derive the joint density of $(S,D)$. What are the distributions of $S$ and $D$, and are they independent?
+d. Check your answer to part c with the draws of part a.
+:::
+
+### Applied exercises
+
+::: {.exercise}
+**Exercise 1.10 (Party and ghosts)**
+The `pulse_of_the_nation` data in the `bayesrules` package record the answers of 1,000 American adults to a number of questions. Load them with `data("pulse_of_the_nation", package = "bayesrules")`. Treat the proportions in this sample as the joint distribution of the variables for a respondent drawn at random from the 1,000.
+
+a. Tabulate `party` against `ghosts`, which records whether the respondent believes in ghosts, and divide by the number of respondents to obtain the joint distribution. Compute both marginal distributions.
+b. Compute the conditional probability of believing in ghosts for each party. Then compute the conditional distribution of party among the respondents who believe in ghosts. Explain in words why these two sets of numbers answer different questions.
+c. Verify Bayes' rule numerically for one cell of the table.
+d. The variable `income` records annual income in thousands of dollars. Draw histograms of `income` and of `log(income)`. Compare `median(log(income))` with `log(median(income))` and `mean(log(income))` with `log(mean(income))`. Which pair agrees closely, and how does this follow from the chapter?
+:::

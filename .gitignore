@@ -11,3 +11,9 @@
 .Rproj.user/
 /.quarto/
 /_book/
+
+# Local copy of the stop-signal data that Chapter 9 reads when it is rendered here.
+# Not distributed with this repository; readers download the data from OSF.
+/data/
+# knitr caches of the Stan fits
+*_cache/
