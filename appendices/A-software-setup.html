@@ -217,14 +217,20 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/01-probability-and-simulation.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability and Simulation</span></span></a>
+  <a href="../chapters/01-probability.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/02-bayesian-inference-recap.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Bayesian Inference, Revisited</span></span></a>
+  <a href="../chapters/02-simulation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-bayesian-inference-recap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Bayesian Inference, Revisited</span></span></a>
   </div>
 </li>
       </ul>
@@ -237,14 +243,14 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/03-markov-chains.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Markov Chains</span></span></a>
+  <a href="../chapters/04-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Markov Chains</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/04-diagnosing-markov-chains.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Diagnosing Markov Chains</span></span></a>
+  <a href="../chapters/05-diagnosing-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Diagnosing Markov Chains</span></span></a>
   </div>
 </li>
       </ul>
@@ -257,20 +263,32 @@ window.Quarto = {
       <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/05-metropolis.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">The Metropolis Algorithm</span></span></a>
+  <a href="../chapters/06-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The Metropolis Algorithm</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/06-adaptive-metropolis.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Adaptive Metropolis</span></span></a>
+  <a href="../chapters/07-adaptive-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Adaptive Metropolis</span></span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../chapters/07-metropolis-hastings.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">The Metropolis–Hastings algorithm</span></span></a>
+  <a href="../chapters/08-metropolis-hastings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The Metropolis–Hastings Algorithm</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09-gibbs-sampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Gibbs Sampling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10-metropolis-within-gibbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Metropolis-within-Gibbs</span></span></a>
   </div>
 </li>
       </ul>
@@ -365,16 +383,16 @@ window.Quarto = {
 <p>If you already use R and Stan on this computer, begin with the test in <a href="#sec-software-check" class="quarto-xref"><span>Section A.4</span></a>. A successful run confirms that this example can compile and sample in your current installation. If a package or compiler is missing, return to the relevant setup step below.</p>
 <section id="r-and-rstudio" class="level2" data-number="A.1">
 <h2 data-number="A.1" class="anchored" data-anchor-id="r-and-rstudio"><span class="header-section-number">A.1</span> R and RStudio</h2>
-<p>Install R first and RStudio second; RStudio is an editor and needs R to be there already.</p>
+<p>Install R first and RStudio second, because RStudio is an editor and needs R to be there already.</p>
 <ol type="1">
-<li><strong>R.</strong> Download a current release from <a href="https://cran.r-project.org/">CRAN</a> using the link for your operating system. On Windows, use the Windows installer. On macOS, choose the installer for your processor (Apple silicon or Intel). On Linux, follow CRAN’s instructions for your distribution. If R is already installed, <code>R.version.string</code> reports its version; older installations may need an update to install current packages.</li>
+<li><strong>R.</strong> Download a current release from <a href="https://cran.r-project.org/">CRAN</a> using the link for your operating system. On Windows, use the Windows installer. On macOS, choose the installer for your processor (Apple silicon or Intel). On Linux, follow CRAN’s instructions for your distribution. If R is already installed, <code>R.version.string</code> reports its version. Older installations may need an update to install current packages.</li>
 <li><strong>RStudio.</strong> Install <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a> for the same operating system. RStudio provides an editor, console, and tools for managing your R work.</li>
 </ol>
-<p>Both are free. Quarto, which we use to build this book, ships inside RStudio; you do not need it for the course.</p>
+<p>Both are free. Quarto, which we use to build this book, ships inside RStudio. You do not need it for the course.</p>
 </section>
 <section id="r-packages" class="level2" data-number="A.2">
 <h2 data-number="A.2" class="anchored" data-anchor-id="r-packages"><span class="header-section-number">A.2</span> R packages</h2>
-<p>The following packages cover Chapters 1–5 and the installation checks in this appendix. On Linux, complete the compiler setup in <a href="#sec-software-stan" class="quarto-xref"><span>Section A.3</span></a> before installing R packages from source. Run the installation block once in the R console. Later, use <code>library()</code> to load the packages listed at the start of the chapter you are studying.</p>
+<p>The following packages cover Chapters 1–6 and the installation checks in this appendix. On Linux, complete the compiler setup in <a href="#sec-software-stan" class="quarto-xref"><span>Section A.3</span></a> before installing R packages from source. Run the installation block once in the R console. Later, use <code>library()</code> to load the packages listed at the start of the chapter you are studying.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"tidyverse"</span>,  <span class="co"># data handling and plotting</span></span>
@@ -391,12 +409,12 @@ window.Quarto = {
 <p>Packages that these depend on, such as <code>dplyr</code>, <code>tidyr</code>, and <code>scales</code>, are installed automatically. For the later chapters, also install</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"lars"</span>,     <span class="co"># diabetes data, Chapters 7–9</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"bgms"</span>,     <span class="co"># graphical-model examples, Chapters 7–9</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"numDeriv"</span>  <span class="co"># numerical gradient checks, Chapter 11</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="st">"lars"</span>,     <span class="co"># diabetes data, Chapters 9–12</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"bgms"</span>,     <span class="co"># graphical-model examples, Chapters 7–11</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"numDeriv"</span>  <span class="co"># numerical gradient checks, Chapter 13</span></span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On Windows and macOS, CRAN usually provides precompiled packages for current supported R versions. On Linux, packages are commonly compiled from source. Installing <code>rstan</code> and compiling a Stan model are separate steps: even with a precompiled R package, fitting your own Stan model requires a C++ compiler.</p>
+<p>On Windows and macOS, CRAN usually provides precompiled packages for current supported R versions. On Linux, packages are commonly compiled from source. Installing <code>rstan</code> and compiling a Stan model are separate steps. Even with a precompiled R package, fitting your own Stan model requires a C++ compiler.</p>
 </section>
 <section id="sec-software-stan" class="level2" data-number="A.3">
 <h2 data-number="A.3" class="anchored" data-anchor-id="sec-software-stan"><span class="header-section-number">A.3</span> Installing Stan</h2>
@@ -405,12 +423,12 @@ window.Quarto = {
 <pre><code>xcode-select --install</code></pre>
 <p>This installs the Command Line Tools, the smaller toolset containing the compiler and other command-line utilities. You do not need the full Xcode application. If the tools are already installed, the command reports this.</p>
 <p><strong>Windows.</strong> Install <a href="https://cran.r-project.org/bin/windows/Rtools/">Rtools</a> using the version recommended for your installed R version. Check <code>R.version.string</code> first and follow the matching link on the Rtools page. Use the default installation location unless your institution provides different instructions.</p>
-<p><strong>Linux.</strong> Install a C++ compiler, <code>make</code>, and R’s development files. On Debian and Ubuntu, these are supplied by <code>build-essential</code> and <code>r-base-dev</code>. Other distributions use different package names; follow their R installation instructions. The <a href="https://github.com/stan-dev/rstan/wiki/RStan-Getting-Started">RStan installation guide</a> links to platform-specific toolchain instructions.</p>
+<p><strong>Linux.</strong> Install a C++ compiler, <code>make</code>, and R’s development files. On Debian and Ubuntu, these are supplied by <code>build-essential</code> and <code>r-base-dev</code>. Other distributions use different package names, so follow their R installation instructions. The <a href="https://github.com/stan-dev/rstan/wiki/RStan-Getting-Started">RStan installation guide</a> links to platform-specific toolchain instructions.</p>
 <p>On all three platforms, restart R after installing the toolchain, and confirm that R can see it:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pkgbuild<span class="sc">::</span><span class="fu">has_build_tools</span>(<span class="at">debug =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>A result of <code>TRUE</code> indicates that the build-tools check succeeded. If it returns <code>FALSE</code>, inspect the diagnostic messages and the instructions for your platform before attempting the model below. This check helps locate compiler problems; compiling the actual Stan model is the next test.</p>
+<p>A result of <code>TRUE</code> indicates that the build-tools check succeeded. If it returns <code>FALSE</code>, inspect the diagnostic messages and the instructions for your platform before attempting the model below. This check helps locate compiler problems. Compiling the actual Stan model is the next test.</p>
 <div class="bookbox bookgraybox">
 <div class="title">
 <p>Stan settings used in the examples</p>
@@ -420,7 +438,7 @@ window.Quarto = {
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">rstan_options</span>(<span class="at">auto_write =</span> <span class="cn">TRUE</span>)</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">mc.cores =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>auto_write = TRUE</code> allows RStan to reuse saved compiled models. <code>mc.cores = 1</code> runs the chains one after another, as in the setup for <a href="../chapters/04-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 4</span></a>. Multiple chains still run; this setting controls how many can run at the same time. On a suitably configured computer, a larger value allows parallel chains.</p>
+<p><code>auto_write = TRUE</code> allows RStan to reuse saved compiled models. <code>mc.cores = 1</code> runs the chains one after another, as in the setup for <a href="../chapters/05-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 5</span></a>. Multiple chains still run, and this setting controls how many can run at the same time. On a suitably configured computer, a larger value allows parallel chains.</p>
 </div>
 </section>
 <section id="sec-software-check" class="level2" data-number="A.4">
@@ -448,7 +466,7 @@ window.Quarto = {
 <span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>bb_data <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">n =</span> <span class="dv">20</span>, <span class="at">y =</span> <span class="dv">14</span>)</span>
 <span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">stan</span>(<span class="at">model_code =</span> bb_model, <span class="at">data =</span> bb_data,</span>
 <span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>            <span class="at">chains =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">2000</span>, <span class="at">warmup =</span> <span class="dv">1000</span>,</span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>            <span class="at">seed =</span> <span class="dv">84735</span>, <span class="at">refresh =</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>            <span class="at">seed =</span> <span class="dv">1953</span>, <span class="at">refresh =</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The following output shows a completed run:</p>
 <div class="cell">
@@ -458,17 +476,17 @@ window.Quarto = {
 4 chains, each with iter=2000; warmup=1000; thin=1; 
 post-warmup draws per chain=1000, total post-warmup draws=4000.
 
-    mean se_mean    sd  2.5% 97.5% n_eff  Rhat
-pi 0.671   0.002 0.093 0.474 0.838  1399 1.002
+    mean se_mean    sd 2.5% 97.5% n_eff  Rhat
+pi 0.671   0.002 0.091 0.48 0.835  1474 1.003
 
-Samples were drawn using NUTS(diag_e) at Fri Nov 27 16:31:05 2026.
+Samples were drawn using NUTS(diag_e) at Thu Dec  3 19:07:44 2026.
 For each parameter, n_eff is a crude measure of effective sample size,
 and Rhat is the potential scale reduction factor on split chains (at 
 convergence, Rhat=1).</code></pre>
 </div>
 </div>
-<p>The header reports four chains and 4,000 retained draws in total: each chain runs for 2,000 iterations and discards its first 1,000 as warm-up. The estimated mean for <code>pi</code> should be close to the exact value 0.667. The <code>sd</code> column describes posterior uncertainty; <code>se_mean</code> describes Monte Carlo uncertainty in the estimated mean. Different software versions or machines can give somewhat different simulation results.</p>
-<p>Completing this example confirms that the installation can compile and sample this model. Examine any warnings as well as the printed estimates. An error mentioning <code>make</code>, <code>g++</code>, <code>clang</code>, or compilation often points to the compiler setup. A Stan syntax error points to the model text. Warnings about the sampled chains require the checks described in <a href="../chapters/04-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 4</span></a>; successful compilation alone does not establish accurate inference.</p>
+<p>The header reports four chains and 4,000 retained draws in total, because each chain runs for 2,000 iterations and discards its first 1,000 as warm-up. The estimated mean for <code>pi</code> should be close to the exact value 0.667. The <code>sd</code> column describes posterior uncertainty, and <code>se_mean</code> describes Monte Carlo uncertainty in the estimated mean. Different software versions or machines can give somewhat different simulation results.</p>
+<p>Completing this example confirms that the installation can compile and sample this model. Examine any warnings as well as the printed estimates. An error mentioning <code>make</code>, <code>g++</code>, <code>clang</code>, or compilation often points to the compiler setup. A Stan syntax error points to the model text. Warnings about the sampled chains require the checks described in <a href="../chapters/05-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 5</span></a>. Successful compilation alone does not establish accurate inference.</p>
 </section>
 <section id="if-rstan-will-not-compile" class="level2" data-number="A.5">
 <h2 data-number="A.5" class="anchored" data-anchor-id="if-rstan-will-not-compile"><span class="header-section-number">A.5</span> If rstan will not compile</h2>
@@ -482,16 +500,16 @@ convergence, Rhat=1).</code></pre>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">install_cmdstan</span>(<span class="at">cores =</span> <span class="dv">2</span>)</span>
 <span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cmdstan_version</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>On Windows, <code>check_cmdstan_toolchain(fix = TRUE)</code> can attempt to configure missing toolchain components; this option does not repair macOS or Linux installations. Follow the compiler instructions for your platform first.</p>
+<p>On Windows, <code>check_cmdstan_toolchain(fix = TRUE)</code> can attempt to configure missing toolchain components, but this option does not repair macOS or Linux installations. Follow the compiler instructions for your platform first.</p>
 <p>To fit the same test model with CmdStanR, use the <code>bb_model</code> and <code>bb_data</code> objects defined above:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">cmdstan_model</span>(<span class="fu">write_stan_file</span>(bb_model))</span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>fit_cmdstan <span class="ot">&lt;-</span> mod<span class="sc">$</span><span class="fu">sample</span>(</span>
 <span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> bb_data, <span class="at">chains =</span> <span class="dv">4</span>, <span class="at">parallel_chains =</span> <span class="dv">1</span>,</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">iter_warmup =</span> <span class="dv">1000</span>, <span class="at">iter_sampling =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">84735</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">iter_warmup =</span> <span class="dv">1000</span>, <span class="at">iter_sampling =</span> <span class="dv">1000</span>, <span class="at">seed =</span> <span class="dv">1953</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>RStan’s <code>iter = 2000</code> includes warm-up. CmdStanR specifies the 1,000 warm-up and 1,000 retained iterations separately. Its fitted object also has different methods: for example, <code>fit_cmdstan$summary()</code> gives its summary table.</p>
-<p>For the diagnostic workflow in <a href="../chapters/04-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 4</span></a>, convert either fitted object to the draws format used by <code>posterior</code> and <code>bayesplot</code>. With RStan:</p>
+<p>RStan’s <code>iter = 2000</code> includes warm-up. CmdStanR specifies the 1,000 warm-up and 1,000 retained iterations separately. Its fitted object also has different methods. For example, <code>fit_cmdstan$summary()</code> gives its summary table.</p>
+<p>For the diagnostic workflow in <a href="../chapters/05-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 5</span></a>, convert either fitted object to the draws format used by <code>posterior</code> and <code>bayesplot</code>. With RStan:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>draws <span class="ot">&lt;-</span> posterior<span class="sc">::</span><span class="fu">as_draws_array</span>(<span class="fu">as.array</span>(fit))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -504,18 +522,18 @@ convergence, Rhat=1).</code></pre>
 <section id="reproducibility-seeds-and-sessions" class="level2" data-number="A.6">
 <h2 data-number="A.6" class="anchored" data-anchor-id="reproducibility-seeds-and-sessions"><span class="header-section-number">A.6</span> Reproducibility: seeds and sessions</h2>
 <p>Examples that generate random draws use seeds so that you can repeat the calculation. R and Stan have separate random number generators.</p>
-<p><strong>R’s seed.</strong> Run the package setup and any earlier code that defines the data and functions needed for an example. In Chapters 1–5, the simulation chunks set their own seed before drawing random numbers. Rerunning one of these chunks therefore restarts its random sequence. Follow the seed shown in the example; some illustrations deliberately use a different value.</p>
+<p><strong>R’s seed.</strong> Run the package setup and any earlier code that defines the data and functions needed for an example. In Chapters 1–10, the simulation chunks set their own seed before drawing random numbers. Rerunning one of these chunks therefore restarts its random sequence. Follow the seed shown in the example, because some illustrations deliberately use a different value.</p>
 <p>The following two calls produce the same values because we reset the seed between them:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">84735</span>)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>first <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">3</span>)</span>
-<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">84735</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>second <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">3</span>)</span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="at">first =</span> first, <span class="at">second =</span> second)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>            [,1]       [,2]      [,3]
-first  0.6672327 -0.1238403 0.7808676
-second 0.6672327 -0.1238403 0.7808676</code></pre>
+first  0.0219246 -0.9043255 0.4132378
+second 0.0219246 -0.9043255 0.4132378</code></pre>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">identical</span>(first, second)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
@@ -523,8 +541,8 @@ second 0.6672327 -0.1238403 0.7808676</code></pre>
 </div>
 </div>
 <p>Resetting a seed at the start of an example is different from resetting it inside a sampler’s iteration loop. Inside the loop, the reset would repeatedly generate the same numbers and change the sampling procedure. The <a href="https://stat.ethz.ch/R-manual/R-devel/library/base/html/Random.html">R random-number documentation</a> explains how <code>set.seed()</code> controls the generator.</p>
-<p><strong>Stan’s seed.</strong> <code>set.seed()</code> does not set Stan’s generator. Supply <code>seed =</code> to <code>stan()</code> or the CmdStanR <code>$sample()</code> method, as in the examples above. Exact reproduction also depends on the model, data, initialization, chain configuration, software, and computing environment; see the <a href="https://mc-stan.org/docs/reference-manual/reproducibility.html">Stan reproducibility documentation</a>. Small differences across installations are possible even with the same seed. Compare posterior summaries with their Monte Carlo uncertainty rather than expecting every saved value to match.</p>
-<p>A reproducible calculation can still contain an error. When assessing a sampler, also try other seeds and starting values, and use the diagnostics in <a href="../chapters/04-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 4</span></a>.</p>
+<p><strong>Stan’s seed.</strong> <code>set.seed()</code> does not set Stan’s generator. Supply <code>seed =</code> to <code>stan()</code> or the CmdStanR <code>$sample()</code> method, as in the examples above. Exact reproduction also depends on the model, data, initialization, chain configuration, software, and computing environment. See the <a href="https://mc-stan.org/docs/reference-manual/reproducibility.html">Stan reproducibility documentation</a>. Small differences across installations are possible even with the same seed. Compare posterior summaries with their Monte Carlo uncertainty rather than expecting every saved value to match.</p>
+<p>A reproducible calculation can still contain an error. When assessing a sampler, also try other seeds and starting values, and use the diagnostics in <a href="../chapters/05-diagnosing-markov-chains.html" class="quarto-xref"><span>Chapter 5</span></a>.</p>
 <p>Finally, when you report a problem or hand in an assignment, include the output of <code>sessionInfo()</code>. It lists your R version, your operating system, and the version of every loaded package, which is usually the first thing anyone helping you will ask for.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -535,10 +553,10 @@ second 0.6672327 -0.1238403 0.7808676</code></pre>
 </div>
 <ol type="1">
 <li>R and RStudio installed for your operating system.</li>
-<li>The packages needed for your chapters installed; the chapter’s setup code loaded.</li>
+<li>The packages needed for your chapters installed, and the chapter’s setup code loaded.</li>
 <li>A working C++ toolchain for Stan: Command Line Tools on macOS, matching Rtools on Windows, or the appropriate compiler and R development packages on Linux.</li>
 <li>The Beta-Binomial test model compiles and runs, with an estimated mean near 0.667 and its output and warnings inspected.</li>
-<li>Seeds supplied separately for R and Stan; <code>sessionInfo()</code> available when reporting a problem.</li>
+<li>Seeds supplied separately for R and Stan, and <code>sessionInfo()</code> available when reporting a problem.</li>
 </ol>
 </div>
 

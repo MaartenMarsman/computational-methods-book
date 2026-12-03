@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1&nbsp; Probability – Stochastic Simulation for Bayesian Modeling in Psychology</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/02-simulation.html" rel="next">
+<link href="../index.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-85f7a32731ed2b609fa7be27e34d4366.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0b2b94c5a528e4e5a70806ea6f8266d3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style/bayesrules.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+          <h1 class="quarto-secondary-nav-title"><span id="sec-probability" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span></h1>
+        </a>     
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Stochastic Simulation for Bayesian Modeling in Psychology</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/MaartenMarsman/computational-methods-book" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+    <a href="../Stochastic-Simulation-for-Bayesian-Modeling.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Welcome</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Foundations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-probability.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-simulation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-bayesian-inference-recap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Bayesian Inference, Revisited</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Markov Chains</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Markov Chains</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-diagnosing-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Diagnosing Markov Chains</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Sampling Algorithms</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The Metropolis Algorithm</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-adaptive-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Adaptive Metropolis</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/08-metropolis-hastings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The Metropolis–Hastings Algorithm</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09-gibbs-sampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Gibbs Sampling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10-metropolis-within-gibbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Metropolis-within-Gibbs</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../news.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">News</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Appendices</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/A-software-setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Software Setup</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/B-notation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Notation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/C-mcmc-diagnostics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Technical Notes on MCMC</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/D-conjugate-posteriors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">D</span>&nbsp; <span class="chapter-title">Deriving Conjugate Posteriors</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#random-variables" id="toc-random-variables" class="nav-link active" data-scroll-target="#random-variables"><span class="header-section-number">1.1</span> Random variables</a></li>
+  <li><a href="#sec-joint-distributions" id="toc-sec-joint-distributions" class="nav-link" data-scroll-target="#sec-joint-distributions"><span class="header-section-number">1.2</span> Multivariate distributions</a></li>
+  <li><a href="#sec-change-of-variables" id="toc-sec-change-of-variables" class="nav-link" data-scroll-target="#sec-change-of-variables"><span class="header-section-number">1.3</span> Transformations of random variables</a></li>
+  <li><a href="#chapter-summary" id="toc-chapter-summary" class="nav-link" data-scroll-target="#chapter-summary"><span class="header-section-number">1.4</span> Chapter summary</a></li>
+  <li><a href="#quiz-answers" id="toc-quiz-answers" class="nav-link" data-scroll-target="#quiz-answers"><span class="header-section-number">1.5</span> Quiz answers</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">1.6</span> Exercises</a></li>
+  </ul>
+<div class="toc-actions"><ul class="collapse"><li><a href="https://github.com/MaartenMarsman/computational-methods-book/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block"><span id="sec-probability" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- SOURCES: split off from the former Chapter 1 (Probability and Simulation) on 27 November 2026. The sections on random variables, densities, expectations, and R's distribution functions come from that chapter (Hanada & Matsuura Ch. 2; Bayes Rules! Ch. 2). The sections on joint, marginal, and conditional distributions and on transformations are new; the change of variables follows the argument of the worked sections archived in changes and add-ons/06-adaptive-metropolis-and-transformations-24nov2026.qmd (cumulative probabilities first, then densities). The subsection on recurring examples and Exercise 1.5 (looking up distributions on Wikipedia) were added on 1 December 2026; the infoboxes of the three articles were checked on that date. -->
+<p>Sara commutes daily by train between Amsterdam and Utrecht. She wants to estimate the probability <span class="math inline">\(\pi\)</span> that a train on her route arrives on time, and she plans to record whether each of the twenty trains she takes in the next two weeks arrives on time. Before observing any trains, three questions already come up. How can she describe what she believes about <span class="math inline">\(\pi\)</span>? How can she combine those beliefs with a model for the number of on-time trains? And if a colleague prefers to think in odds rather than probabilities, what do her beliefs about <span class="math inline">\(\pi\)</span> imply about the odds?</p>
+<p>Each question concerns a probability distribution: the distribution of one uncertain quantity, of several uncertain quantities together, and of a quantity computed from another. In this chapter, we develop the tools to answer all three. The rest of the book relies on these tools. A posterior distribution is a conditional distribution, a sampler for a model with several parameters produces draws from a joint distribution, and we summarize a single parameter through its marginal distribution. Several algorithms also work on a transformed scale, such as the logarithm of a standard deviation, and they are only valid if we account for the transformation. For further background on probability, see <em>Bayes Rules!</em> <span class="citation" data-cites="johnson2022bayes">(<a href="../references.html#ref-johnson2022bayes" role="doc-biblioref">Johnson et al., 2022, Chapter 2</a>)</span>.</p>
+<p>The code assumes that you can assign objects, call functions, and work with vectors in R. In this chapter, we use the following package:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Goals</p>
+</div>
+<ul>
+<li>Describe random variables, probability masses, densities, and expectations using sums and integrals.</li>
+<li>Compute cumulative probabilities and quantiles using the <code>d</code>, <code>p</code>, <code>q</code>, and <code>r</code> functions that R provides for a distribution.</li>
+<li>Derive marginal and conditional distributions from a joint distribution, and recognize Bayes’ rule as one of these steps.</li>
+<li>Apply the rules for expectations and variances of sums, and explain why an average of <span class="math inline">\(N\)</span> independent variables has variance <span class="math inline">\(\sigma^2/N\)</span>.</li>
+<li>Derive the density of a transformed random variable using the change-of-variables formula, and state the formula for several variables.</li>
+<li>Explain why <span class="math inline">\(F(X)\)</span> is uniformly distributed and why <span class="math inline">\(F^{-1}(U)\)</span> has cumulative distribution function <span class="math inline">\(F\)</span>.</li>
+</ul>
+</div>
+<section id="random-variables" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="random-variables"><span class="header-section-number">1.1</span> Random variables</h2>
+<p>In probability theory, we consider experiments for which we know all possible outcomes but cannot predict which one will occur. The set of possible outcomes is called the <strong>outcome space</strong>. For example, if Sara takes a single train, the outcome space contains two outcomes, “on time” and “late”. If she takes twenty trains, an outcome is a complete record of twenty arrivals, and the outcome space contains <span class="math inline">\(2^{20}\)</span> such records.</p>
+<p>A <strong>random variable</strong> is a number determined by the outcome of an experiment. More formally, it is a function that assigns a number to every outcome in the outcome space. For example, the number of on-time arrivals among Sara’s twenty trains is a random variable. For each record of twenty arrivals, we count one for every on-time train and zero for every late train, giving a total between <span class="math inline">\(0\)</span> and <span class="math inline">\(20\)</span>. Another random variable could be the delay of a train in minutes or the time Sara waits on the platform.</p>
+<p>We use uppercase Roman letters such as <span class="math inline">\(X\)</span>, <span class="math inline">\(Y\)</span>, and <span class="math inline">\(Z\)</span> for random variables and lowercase letters such as <span class="math inline">\(x\)</span>, <span class="math inline">\(y\)</span>, and <span class="math inline">\(z\)</span> for one of their possible values. We distinguish two types of random variables. A <strong>discrete</strong> random variable has possible values that we can list one by one, such as the counts <span class="math inline">\(0\text{, }1\text{, }\ldots\text{, }20\)</span>. A <strong>continuous</strong> random variable can take any value in an interval, such as a delay or a waiting time.</p>
+<section id="probability-mass-and-probability-density-functions" class="level3" data-number="1.1.1">
+<h3 data-number="1.1.1" class="anchored" data-anchor-id="probability-mass-and-probability-density-functions"><span class="header-section-number">1.1.1</span> Probability mass and probability density functions</h3>
+<p>A random variable can be described by its <strong>probability distribution</strong>, which specifies how probable its different values are. For a discrete random variable, the distribution is given by a <strong>probability mass function (pmf)</strong> <span class="math inline">\(f(x) = P(X = x)\)</span>, which assigns a probability to each possible value. A pmf has two properties. It is non-negative, <span class="math inline">\(f(x)\ge 0\)</span>, and its values sum to one, <span class="math inline">\(\sum_x f(x) = 1\)</span>. For example, let <span class="math inline">\(X\)</span> indicate whether Sara’s train is on time, with <span class="math inline">\(X=1\)</span> if it is on time and <span class="math inline">\(X=0\)</span> if it is late. If the train is on time with probability <span class="math inline">\(0.8\)</span>, then <span class="math inline">\(f(1)=0.8\)</span> and <span class="math inline">\(f(0)=1-0.8=0.2\)</span>.</p>
+<p>For a continuous random variable, we cannot proceed in this way because the probability of any single value is zero. Instead, the distribution is given by a <strong>probability density function (pdf)</strong> <span class="math inline">\(f(x)\)</span>, and probabilities are areas under this function: <span class="math inline">\(P(a &lt; X &lt; b) = \int_a^b f(x)\,dx\)</span>. A pdf has the same two properties. It is non-negative, and the total area under it is one, <span class="math inline">\(\int f(x)\,dx = 1\)</span>. However, a density is not itself a probability.</p>
+<p>To see the difference, suppose that trains to Utrecht leave every fifteen minutes and that Sara arrives at the platform at a random moment, independently of the departure schedule. Her waiting time <span class="math inline">\(X\)</span> is then equally likely to be anywhere between zero and fifteen minutes. If we measure <span class="math inline">\(X\)</span> in hours, its pdf is <span class="math inline">\(f(x)=4\)</span> for values <span class="math inline">\(x\)</span> of <span class="math inline">\(X\)</span> in the interval <span class="math inline">\((0\text{, }1/4)\)</span>, and zero outside this interval. In this example, the graph of the pdf forms a rectangle with height <span class="math inline">\(4\)</span> and width <span class="math inline">\(1/4\)</span>, so the total area is <span class="math inline">\(4 \times 1/4=1\)</span>. The probability that Sara waits less than five minutes is the density multiplied by the interval width, which is <span class="math inline">\(5/60=1/12\)</span> hours, giving <span class="math inline">\(4\times 1/12=1/3\)</span>. If we measure <span class="math inline">\(X\)</span> in minutes instead, the density is <span class="math inline">\(1/15\)</span> between <span class="math inline">\(0\)</span> and <span class="math inline">\(15\)</span>. The probability of waiting less than five minutes is again the density multiplied by the interval width, giving <span class="math inline">\((1/15)\times 5=1/3\)</span>. The density thus depends on the unit of measurement and can exceed one, whereas the probability of an event does not change. A density is the height of the pdf at a certain value of the random variable, and only areas over intervals are probabilities.</p>
+<p>We will use <span class="math inline">\(f(\cdot)\)</span> for both a pmf and a pdf. The dot is a placeholder for the value at which the function is evaluated, as in <span class="math inline">\(f(x)\)</span>.</p>
+<p>Let’s return to Sara’s commute. She considers a train to be “on time” if it is no more than three minutes late, and she treats her journeys as independent, each with the same on-time probability <span class="math inline">\(\pi\)</span>.</p>
+<p>Before collecting data, Sara represents her uncertainty about <span class="math inline">\(\pi\)</span> with a <strong>prior distribution</strong>, <span class="math inline">\(\pi \sim \text{Beta}(7,5)\)</span>, where the symbol <span class="math inline">\(\sim\)</span> means “has distribution”. A Beta distribution is defined on <span class="math inline">\([0,1]\)</span>, which makes it a natural choice for an unknown probability. Its shape is determined by two positive parameters, and a <span class="math inline">\(\text{Beta}(a,b)\)</span> distribution has mean <span class="math inline">\(a/(a+b)\)</span>. Sara’s prior therefore has mean <span class="math inline">\(7/12 \approx 0.58\)</span>. The prior describes her uncertainty about the on-time probability, not the variation between individual trains.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-sara-prior" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sara-prior-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-sara-prior-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sara-prior-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.1: Sara’s Beta(7,5) prior. The dashed line marks its mean, 7/12. The shaded area is the prior probability that the on-time rate exceeds 0.8. The height of the curve at 0.8 is not that probability.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-sara-prior" class="quarto-xref">Figure&nbsp;<span>1.1</span></a> shows Sara’s prior density. The whole area under the curve is one, and the small shaded area is the prior probability that <span class="math inline">\(\pi\)</span> exceeds <span class="math inline">\(0.8\)</span>.</p>
+</section>
+<section id="expected-values-of-a-random-variable" class="level3" data-number="1.1.2">
+<h3 data-number="1.1.2" class="anchored" data-anchor-id="expected-values-of-a-random-variable"><span class="header-section-number">1.1.2</span> Expected values of a random variable</h3>
+<p>Sara expressed her uncertainty about <span class="math inline">\(\pi\)</span> using a pdf, the Beta density, but we also characterized this distribution by its mean. When we analyze data, we routinely do something similar and compute summary statistics such as means and variances. These statistics estimate corresponding quantities of the underlying probability distribution, known as expectations.</p>
+<p>The <strong>expectation</strong> of a function <span class="math inline">\(g\)</span> of the random variable <span class="math inline">\(X\)</span> is the average of <span class="math inline">\(g(X)\)</span>, weighted by the probabilities of the possible values of <span class="math inline">\(X\)</span>, <span class="math display">\[
+E[g(X)] = \sum_{x} g(x)\, f(x) \quad \text{(discrete)}, \qquad
+E[g(X)] = \int g(x)\, f(x)\,dx \quad \text{(continuous)}.
+\]</span> For discrete <span class="math inline">\(X\)</span>, the sum runs over its possible values. Each term is the product of <span class="math inline">\(g(x)\)</span> and the probability mass <span class="math inline">\(f(x)=P(X=x)\)</span>. For continuous <span class="math inline">\(X\)</span>, we instead multiply <span class="math inline">\(g(x)\)</span> by the density <span class="math inline">\(f(x)\)</span> and integrate over the support of <span class="math inline">\(X\)</span>, the set of possible values. For example, if <span class="math inline">\(X\)</span> indicates whether a train is on time and <span class="math inline">\(P(X=1)=0.8\)</span>, then <span class="math inline">\(E[X]=0\times 0.2+1\times 0.8=0.8\)</span>. If <span class="math inline">\(X\)</span> instead denotes the waiting time in minutes for a train that leaves every <span class="math inline">\(15\)</span> minutes, with Sara arriving at a random moment, then <span class="math inline">\(E[X]=\int_0^{15}x\times \tfrac{1}{15}\,dx=7.5\)</span> minutes. The graph of <span class="math inline">\(x/15\)</span> forms a triangle with base <span class="math inline">\(15\)</span> and height <span class="math inline">\(1\)</span>, so its area, and hence the expectation, is <span class="math inline">\(\tfrac12\times 15\times 1=7.5\)</span>.</p>
+<p>The function <span class="math inline">\(g\)</span> specifies what we want to average. The mean is <span class="math inline">\(E[X]\)</span>, obtained by choosing <span class="math inline">\(g(x) = x\)</span>. The variance is <span class="math inline">\(\text{Var}(X) = E[(X - \mu)^2]\)</span>, where <span class="math inline">\(\mu = E[X]\)</span>, and the standard deviation is its square root. For a random variable <span class="math inline">\(X\)</span> supported on <span class="math inline">\([0,1]\)</span>, an event probability can also be expressed as an expectation. If <span class="math inline">\(\mathbb{1}\{X &gt; 0.8\}\)</span> is an indicator that equals one when <span class="math inline">\(X &gt; 0.8\)</span> and zero otherwise, then <span class="math display">\[
+E\!\left[\mathbb{1}\{X &gt; 0.8\}\right] = \int_0^1 \mathbb{1}\{x &gt; 0.8\}\, f(x)\,dx = \int_{0.8}^{1} f(x)\,dx = P(X &gt; 0.8).
+\]</span></p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Expressing summaries as expectations</p>
+</div>
+<p>For discrete <span class="math inline">\(X\)</span>, use <span class="math inline">\(E[g(X)]=\sum_x g(x)f(x)\)</span>. For continuous <span class="math inline">\(X\)</span>, use <span class="math inline">\(E[g(X)]=\int g(x)f(x)\,dx\)</span>, integrating over its support. Choosing <span class="math inline">\(g(x)=x\)</span> gives the mean, and choosing <span class="math inline">\(g(x)=(x-\mu)^2\)</span>, where <span class="math inline">\(\mu=E[X]\)</span>, gives the variance. An indicator function gives an event probability. These expectations must exist for the corresponding summary to be defined.</p>
+</div>
+<p>For Sara’s prior, we can use R to compute the probability that the on-time probability exceeds <span class="math inline">\(0.8\)</span>, corresponding to the shaded area in <a href="#fig-sara-prior" class="quarto-xref">Figure&nbsp;<span>1.1</span></a>. The function <code>pbeta()</code> gives the area under the Beta pdf to the left of a specified value. Subtracting this area from one gives the probability to the right of that value:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> <span class="fu">pbeta</span>(<span class="fl">0.8</span>, <span class="at">shape1 =</span> <span class="dv">7</span>, <span class="at">shape2 =</span> <span class="dv">5</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.05040957</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We can also compute this probability by numerically integrating the Beta pdf. The function <code>dbeta()</code> evaluates the pdf at a given value, while <code>integrate()</code> computes the area under the function over a specified interval:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(<span class="cf">function</span>(p) <span class="fu">dbeta</span>(p, <span class="dv">7</span>, <span class="dv">5</span>), <span class="at">lower =</span> <span class="fl">0.8</span>, <span class="at">upper =</span> <span class="dv">1</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.05040957 with absolute error &lt; 5.6e-16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Both calculations give the same probability. Unlike <code>pbeta()</code>, <code>integrate()</code> does not rely on the specific properties of the Beta distribution and can also be used for other functions. It reports an absolute error, which measures the numerical integration error, not uncertainty about <span class="math inline">\(\pi\)</span>.</p>
+<p>Finally, we can use numerical integration to compute Sara’s prior mean. Following the definition of expectation, we multiply each value <span class="math inline">\(p\)</span> by its density and integrate over the support of the distribution:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(<span class="cf">function</span>(p) p <span class="sc">*</span> <span class="fu">dbeta</span>(p, <span class="dv">7</span>, <span class="dv">5</span>), <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="dv">1</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.5833333 with absolute error &lt; 6.5e-15</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>This gives the prior mean, <span class="math inline">\(7/12 \approx 0.583\)</span>.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>Sara wants the probability that the on-time rate is between 0.6 and 0.8. Write this probability as an expectation <span class="math inline">\(E[g(\pi)]\)</span>. What is <span class="math inline">\(g\)</span>?</p>
+</div>
+</section>
+<section id="cumulative-probabilities-and-quantiles" class="level3" data-number="1.1.3">
+<h3 data-number="1.1.3" class="anchored" data-anchor-id="cumulative-probabilities-and-quantiles"><span class="header-section-number">1.1.3</span> Cumulative probabilities and quantiles</h3>
+<p>The shaded area in <a href="#fig-sara-prior" class="quarto-xref">Figure&nbsp;<span>1.1</span></a> gives the probability that <span class="math inline">\(\pi\)</span> exceeds <span class="math inline">\(0.8\)</span>. We can also calculate the probability that <span class="math inline">\(\pi\)</span> is at most <span class="math inline">\(0.8\)</span>, which is the area to the left of this value. This probability is given by the <strong>cumulative distribution function</strong> (CDF), defined as <span class="math inline">\(F(x)=P(X\le x)\)</span>.</p>
+<p>Sara’s waiting time has a CDF that we can compute by hand. Measured in minutes, her waiting time <span class="math inline">\(X\)</span> has density <span class="math inline">\(1/15\)</span> between <span class="math inline">\(0\)</span> and <span class="math inline">\(15\)</span>. The area to the left of a value <span class="math inline">\(x\)</span> in this interval is a rectangle with width <span class="math inline">\(x\)</span> and height <span class="math inline">\(1/15\)</span>, so <span class="math inline">\(F(x)=x/15\)</span>. The left panel of <a href="#fig-cdf-waiting" class="quarto-xref">Figure&nbsp;<span>1.2</span></a> shows two of these rectangles. The gray rectangle lies to the left of five minutes and has area <span class="math inline">\(5\times 1/15=1/3\)</span>, which is the probability <span class="math inline">\(F(5)\)</span> that she waits at most five minutes, as we found before. The gray and purple rectangles together lie to the left of ten minutes and have area <span class="math inline">\(10\times 1/15=2/3\)</span>, which is the probability <span class="math inline">\(F(10)\)</span> that she waits at most ten minutes. The right panel shows the CDF, whose heights at five and ten minutes equal these two areas. The area to the left of a value cannot decrease as the value moves to the right, so a CDF is non-decreasing and takes values between zero and one. Here, it reaches one at fifteen minutes because Sara never waits longer.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-cdf-waiting" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cdf-waiting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-cdf-waiting-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cdf-waiting-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.2: The density and the CDF of Sara’s waiting time. Left: the density is <span class="math inline">\(1/15\)</span> between 0 and 15 minutes. The area to the left of 5 minutes (gray) is <span class="math inline">\(F(5) = 1/3\)</span>, and the area to the left of 10 minutes (gray and purple together) is <span class="math inline">\(F(10) = 2/3\)</span>. Right: the CDF <span class="math inline">\(F(x) = x/15\)</span> has height <span class="math inline">\(1/3\)</span> at 5 minutes and height <span class="math inline">\(2/3\)</span> at 10 minutes. The gray and purple segments on the vertical axis are as long as the gray and purple areas are large.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>What is the probability that Sara waits between five and ten minutes? If she waits at most ten minutes, then either she waits at most five minutes or she waits between five and ten minutes. The probabilities of these two events add up, <span class="math inline">\(P(X\le 10)=P(X\le 5)+P(5&lt;X\le 10)\)</span>, so <span class="math display">\[
+P(5&lt;X\le 10)=F(10)-F(5)=\tfrac{2}{3}-\tfrac{1}{3}=\tfrac{1}{3}.
+\]</span> We take the area to the left of ten and remove the area to the left of five, leaving the purple rectangle in <a href="#fig-cdf-waiting" class="quarto-xref">Figure&nbsp;<span>1.2</span></a>. We can check the answer because this rectangle has width <span class="math inline">\(5\)</span> and height <span class="math inline">\(1/15\)</span>. The same argument applies to any two values <span class="math inline">\(a&lt;b\)</span> and to any distribution: <span class="math inline">\(P(a &lt; X \le b)=F(b)-F(a)\)</span>.</p>
+<p>For Sara’s prior, the pdf is curved rather than constant, so we cannot calculate probabilities by multiplying the density by an interval’s width. Instead, we calculate the area under the pdf using the cumulative distribution function. In R, the function <code>pbeta()</code> evaluates the CDF of a Beta distribution. <a href="#fig-cdf-areas" class="quarto-xref">Figure&nbsp;<span>1.3</span></a> shows the same calculation for the probability that <span class="math inline">\(\pi\)</span> lies between <span class="math inline">\(0.6\)</span> and <span class="math inline">\(0.8\)</span>. In the left panel, the gray area to the left of <span class="math inline">\(0.6\)</span> is <span class="math inline">\(F(0.6)\approx0.53\)</span>, and the gray and purple areas together are <span class="math inline">\(F(0.8)\approx0.95\)</span>. The purple area is their difference, <span class="math inline">\(F(0.8)-F(0.6)\approx0.42\)</span>. The right panel shows the CDF, whose heights again equal these areas. The curve is steep where the density is high and flat where the density is close to zero. For a continuous variable, the density is the derivative of the CDF, <span class="math inline">\(f(x)=F'(x)\)</span>.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-cdf-areas" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cdf-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-cdf-areas-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cdf-areas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.3: The density and the CDF of Sara’s Beta(7,5) prior. Left: the area to the left of 0.6 (gray) is <span class="math inline">\(F(0.6)\)</span>, and the area between 0.6 and 0.8 (purple) is <span class="math inline">\(F(0.8) - F(0.6)\)</span>. Right: the CDF has height <span class="math inline">\(F(0.6)\)</span> at 0.6 and height <span class="math inline">\(F(0.8)\)</span> at 0.8. The gray and purple segments on the vertical axis are as long as the gray and purple areas are large.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The CDF gives the probability that a random variable is at most a given value. We can also reverse the question. Given a cumulative probability, what value of the random variable corresponds to it? For example, which waiting time does Sara stay below with probability <span class="math inline">\(0.9\)</span>? We are looking for the waiting time <span class="math inline">\(x\)</span> at which the CDF equals <span class="math inline">\(0.9\)</span>. Solving <span class="math inline">\(x/15=0.9\)</span> gives <span class="math inline">\(x=13.5\)</span> minutes. More generally, solving <span class="math inline">\(x/15=u\)</span> gives <span class="math inline">\(x=15u\)</span> for any cumulative probability <span class="math inline">\(u\)</span> between zero and one. The <strong>quantile function</strong> gives, for each cumulative probability <span class="math inline">\(u\)</span>, the value below which that much probability lies.</p>
+<p>For a continuous, strictly increasing CDF, the quantile function is the inverse of the CDF, written <span class="math inline">\(F^{-1}\)</span>, and <span class="math inline">\(F^{-1}(u)\)</span> is the value <span class="math inline">\(x\)</span> satisfying <span class="math inline">\(F(x)=u\)</span>. This means that <span class="math inline">\(F^{-1}(F(x))=x\)</span>. For the waiting time, <span class="math inline">\(F(5)=1/3\)</span> and <span class="math inline">\(F^{-1}(1/3)=15\times 1/3=5\)</span>. The superscript <span class="math inline">\(-1\)</span> marks the inverse and is not a power, so <span class="math inline">\(F^{-1}(u)\)</span> is not <span class="math inline">\(1/F(u)\)</span>. For example, the median is <span class="math inline">\(F^{-1}(0.5)\)</span>, which is <span class="math inline">\(7.5\)</span> minutes for the waiting time.</p>
+<p>For Sara’s prior, the equation <span class="math inline">\(F(x)=u\)</span> has no simple solution that we can calculate by hand, but we can read the solution from the graph of the CDF. <a href="#fig-cdf-quantile" class="quarto-xref">Figure&nbsp;<span>1.4</span></a> shows the CDF of her prior. The purple path starts at the value <span class="math inline">\(0.8\)</span> on the horizontal axis, goes up to the curve, and then left to the vertical axis, where we read <span class="math inline">\(F(0.8)\approx0.95\)</span>. The gray path starts at the cumulative probability <span class="math inline">\(0.5\)</span> on the vertical axis, goes right to the curve, and then down to the horizontal axis, where we read the median, <span class="math inline">\(F^{-1}(0.5)\approx0.59\)</span>. Thus, we can use the same curve to read either the cumulative probability from a value or the value from a cumulative probability. Because the curve rises everywhere between zero and one, every cumulative probability is reached at exactly one value, and the equation <span class="math inline">\(F(x)=u\)</span> has exactly one solution.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-cdf-quantile" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cdf-quantile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-cdf-quantile-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cdf-quantile-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.4: The cumulative distribution function of Sara’s Beta(7,5) prior. The purple path leads from the value 0.8 on the horizontal axis to the cumulative probability <span class="math inline">\(F(0.8)\)</span> on the vertical axis. The gray path leads from the cumulative probability 0.5 on the vertical axis to the median <span class="math inline">\(F^{-1}(0.5)\)</span> on the horizontal axis.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="distribution-functions-in-r" class="level3" data-number="1.1.4">
+<h3 data-number="1.1.4" class="anchored" data-anchor-id="distribution-functions-in-r"><span class="header-section-number">1.1.4</span> Distribution functions in R</h3>
+<p>We now have three functions that describe the distribution of a random variable: the pmf or pdf <span class="math inline">\(f\)</span>, the CDF <span class="math inline">\(F\)</span>, and the quantile function <span class="math inline">\(F^{-1}\)</span>. R provides these functions for many distribution families, and we have already used two of them, <code>dbeta()</code> and <code>pbeta()</code>. Each function name consists of a prefix and an abbreviation of the distribution family. The prefix <code>d</code> (density) indicates the pmf or pdf, <code>p</code> (probability) the CDF, and <code>q</code> (quantile) the quantile function. A fourth prefix, <code>r</code> (random), is used to generate random draws, which we discuss in <a href="02-simulation.html" class="quarto-xref"><span>Chapter 2</span></a>.</p>
+<p>The Beta family is abbreviated as <code>beta</code>. Sara’s waiting time is equally likely to be anywhere between 0 and 15 minutes. This is called a uniform distribution, written <span class="math inline">\(\text{Unif}(0,15)\)</span>, and R abbreviates it as <code>unif</code>. The table lists the functions for these two distributions.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Notation</th>
+<th>Prefix</th>
+<th>Waiting time, <span class="math inline">\(\text{Unif}(0,15)\)</span></th>
+<th>Prior, <span class="math inline">\(\text{Beta}(7,5)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>pmf or pdf</td>
+<td><span class="math inline">\(f(x)\)</span></td>
+<td><code>d</code></td>
+<td><code>dunif(x, 0, 15)</code></td>
+<td><code>dbeta(x, 7, 5)</code></td>
+</tr>
+<tr class="even">
+<td>CDF</td>
+<td><span class="math inline">\(F(x)\)</span></td>
+<td><code>p</code></td>
+<td><code>punif(x, 0, 15)</code></td>
+<td><code>pbeta(x, 7, 5)</code></td>
+</tr>
+<tr class="odd">
+<td>Quantile function</td>
+<td><span class="math inline">\(F^{-1}(u)\)</span></td>
+<td><code>q</code></td>
+<td><code>qunif(u, 0, 15)</code></td>
+<td><code>qbeta(u, 7, 5)</code></td>
+</tr>
+<tr class="even">
+<td>Random draws</td>
+<td></td>
+<td><code>r</code></td>
+<td><code>runif(n, 0, 15)</code></td>
+<td><code>rbeta(n, 7, 5)</code></td>
+</tr>
+</tbody>
+</table>
+<p>For a discrete variable, the <code>d</code> function evaluates the pmf, so its value is a probability. For a continuous variable, it evaluates the pdf, so its value is a density. The first argument of a <code>d</code> or <code>p</code> function is the value <span class="math inline">\(x\)</span>, and the first argument of a <code>q</code> function is the cumulative probability <span class="math inline">\(u\)</span>. The remaining arguments are the parameters of the distribution, such as the bounds 0 and 15 for Sara’s waiting time.</p>
+<p>Let’s repeat the calculations for Sara’s waiting time:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dunif</span>(<span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">15</span>)                      <span class="co"># f(5)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.06666667</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">punif</span>(<span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">15</span>)                      <span class="co"># F(5)</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.3333333</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">punif</span>(<span class="dv">10</span>, <span class="dv">0</span>, <span class="dv">15</span>) <span class="sc">-</span> <span class="fu">punif</span>(<span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">15</span>)   <span class="co"># F(10) - F(5)</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.3333333</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">qunif</span>(<span class="fl">0.9</span>, <span class="dv">0</span>, <span class="dv">15</span>)                    <span class="co"># the x with F(x) = 0.9</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 13.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first calculation gives the density <span class="math inline">\(1/15\)</span>. The next two give the probabilities of waiting at most five minutes and of waiting between five and ten minutes, both equal to <span class="math inline">\(1/3\)</span>. The last gives the waiting time of <span class="math inline">\(13.5\)</span> minutes below which <span class="math inline">\(90\%\)</span> of waiting times fall. These are the same results we computed by hand. Because the quantile function is the inverse of the CDF, applying <code>qunif()</code> to the output of <code>punif()</code> returns the waiting time we started with:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qunif</span>(<span class="fu">punif</span>(<span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">15</span>), <span class="dv">0</span>, <span class="dv">15</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For Sara’s prior, the values in <a href="#fig-cdf-areas" class="quarto-xref">Figure&nbsp;<span>1.3</span></a> and <a href="#fig-cdf-quantile" class="quarto-xref">Figure&nbsp;<span>1.4</span></a> were computed with the corresponding Beta functions:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dbeta</span>(<span class="fl">0.5</span>, <span class="dv">7</span>, <span class="dv">5</span>)                      <span class="co"># f(0.5)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 2.255859</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pbeta</span>(<span class="fl">0.8</span>, <span class="dv">7</span>, <span class="dv">5</span>)                      <span class="co"># F(0.8)</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.9495904</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">pbeta</span>(<span class="fl">0.8</span>, <span class="dv">7</span>, <span class="dv">5</span>) <span class="sc">-</span> <span class="fu">pbeta</span>(<span class="fl">0.6</span>, <span class="dv">7</span>, <span class="dv">5</span>)   <span class="co"># F(0.8) - F(0.6)</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.4168162</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">qbeta</span>(<span class="fl">0.5</span>, <span class="dv">7</span>, <span class="dv">5</span>)                      <span class="co"># the x with F(x) = 0.5</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.5881096</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">qbeta</span>(<span class="fl">0.95</span>, <span class="dv">7</span>, <span class="dv">5</span>)                     <span class="co"># the x with F(x) = 0.95</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.8004239</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first value is the height of the pdf in <a href="#fig-sara-prior" class="quarto-xref">Figure&nbsp;<span>1.1</span></a> at <span class="math inline">\(0.5\)</span>. It is a density, not a probability, and it exceeds one. The second value is the prior probability that <span class="math inline">\(\pi\)</span> is at most <span class="math inline">\(0.8\)</span>. The third is the purple area in <a href="#fig-cdf-areas" class="quarto-xref">Figure&nbsp;<span>1.3</span></a>, the prior probability that <span class="math inline">\(\pi\)</span> lies between <span class="math inline">\(0.6\)</span> and <span class="math inline">\(0.8\)</span>. The fourth is the prior median in <a href="#fig-cdf-quantile" class="quarto-xref">Figure&nbsp;<span>1.4</span></a>, and the fifth is the on-time probability below which 95% of the prior probability lies.</p>
+<p>Other distribution families use the same prefixes, each with its own abbreviation and parameters. The help page for a function, for example <code>?pbeta</code>, documents its arguments and gives the names of the parameters. We can pass the parameters by position, as above, or by name, as in <code>pbeta(0.8, shape1 = 7, shape2 = 5)</code>. <a href="#sec-recurring-examples" class="quarto-xref"><span>Section 1.1.5</span></a> gives the functions for four more families.</p>
+</section>
+<section id="sec-recurring-examples" class="level3" data-number="1.1.5">
+<h3 data-number="1.1.5" class="anchored" data-anchor-id="sec-recurring-examples"><span class="header-section-number">1.1.5</span> Recurring examples</h3>
+<p>So far, we have worked with a Beta distribution for Sara’s prior and a uniform distribution for her waiting time. Several other distributions recur throughout this book, both as models for data and as prior distributions. The boxes below summarize four of them, giving their pmf or pdf, CDF, quantile function, mean, variance, and R functions.</p>
+<p>These distributions also illustrate two points about CDFs and quantiles. First, not every CDF has a simple formula. The Exponential CDF does, whereas the Normal CDF is defined by an integral that has no simpler expression. R can evaluate both CDFs and their quantile functions. Second, the CDF of a discrete variable is a step function. For many cumulative probabilities <span class="math inline">\(u\)</span>, there is no value <span class="math inline">\(x\)</span> for which <span class="math inline">\(F(x)=u\)</span>. The quantile function therefore returns the smallest value <span class="math inline">\(x\)</span> for which <span class="math inline">\(F(x)\ge u\)</span>.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Binomial distribution</p>
+</div>
+<p>The number of successes <span class="math inline">\(X\)</span> in <span class="math inline">\(n\)</span> independent trials, each with success probability <span class="math inline">\(\pi\)</span>, has a Binomial distribution, <span class="math inline">\(X\sim\text{Binomial}(n,\pi)\)</span>. The Binomial coefficient <span class="math inline">\(\binom{n}{x}=\frac{n!}{x!\,(n-x)!}\)</span> counts the ways to arrange <span class="math inline">\(x\)</span> successes among the <span class="math inline">\(n\)</span> trials. With a single trial, <span class="math inline">\(n=1\)</span>, this is the <strong>Bernoulli distribution</strong> of one binary observation, such as one train that is on time or late. <span class="math display">\[
+\begin{aligned}
+\text{pmf}\quad &amp; f(x)=\binom{n}{x}\pi^{x}(1-\pi)^{n-x},\qquad x=0,1,\ldots,n\\
+\text{CDF}\quad &amp; F(x)=\sum_{k=0}^{x}f(k)\\
+\text{quantile function}\quad &amp; \text{the smallest $x$ for which $F(x)\ge u$}\\
+\text{mean}\quad &amp; E[X]=n\pi\\
+\text{variance}\quad &amp; \text{Var}(X)=n\pi(1-\pi)
+\end{aligned}
+\]</span> The R functions are <code>dbinom(x, size = n, prob = pi)</code>, <code>pbinom()</code>, <code>qbinom()</code>, and <code>rbinom()</code>.</p>
+</div>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Poisson distribution</p>
+</div>
+<p>The number <span class="math inline">\(X\)</span> of events occurring in a fixed interval is often modeled with a Poisson distribution, <span class="math inline">\(X\sim\text{Poisson}(\lambda)\)</span>, when events occur independently at a constant average rate. An example could be the number of trains cancelled on Sara’s route in a month. <span class="math display">\[
+\begin{aligned}
+\text{pmf}\quad &amp; f(x)=\frac{\lambda^{x}e^{-\lambda}}{x!},\qquad x=0,1,2,\ldots\\
+\text{CDF}\quad &amp; F(x)=\sum_{k=0}^{x}f(k)\\
+\text{quantile function}\quad &amp; \text{the smallest $x$ for which $F(x)\ge u$}\\
+\text{mean}\quad &amp; E[X]=\lambda\\
+\text{variance}\quad &amp; \text{Var}(X)=\lambda
+\end{aligned}
+\]</span> The R functions are <code>dpois(x, lambda = lambda)</code>, <code>ppois()</code>, <code>qpois()</code>, and <code>rpois()</code>.</p>
+</div>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Exponential distribution</p>
+</div>
+<p>The waiting time <span class="math inline">\(X\)</span> until the next event in a process where events occur independently at a constant rate <span class="math inline">\(\lambda&gt;0\)</span> has an Exponential distribution, <span class="math inline">\(X\sim\text{Exponential}(\lambda)\)</span>. A higher rate gives shorter waiting times. <span class="math display">\[
+\begin{aligned}
+\text{pdf}\quad &amp; f(x)=\lambda e^{-\lambda x},\qquad x\ge 0\\
+\text{CDF}\quad &amp; F(x)=1-e^{-\lambda x}\\
+\text{quantile function}\quad &amp; F^{-1}(u)=-\frac{\log(1-u)}{\lambda}\\
+\text{mean}\quad &amp; E[X]=\frac{1}{\lambda}\\
+\text{variance}\quad &amp; \text{Var}(X)=\frac{1}{\lambda^2}
+\end{aligned}
+\]</span> The R functions are <code>dexp(x, rate = lambda)</code>, <code>pexp()</code>, <code>qexp()</code>, and <code>rexp()</code>.</p>
+</div>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Normal distribution</p>
+</div>
+<p>The Normal distribution, <span class="math inline">\(X\sim\text{N}(\mu,\sigma^2)\)</span>, is symmetric around <span class="math inline">\(\mu\)</span>. With <span class="math inline">\(\mu=0\)</span> and <span class="math inline">\(\sigma^2=1\)</span>, it is called the standard Normal distribution. In the pdf, <span class="math inline">\(\pi\)</span> is the constant <span class="math inline">\(3.14\ldots\)</span> and not a probability. The CDF is the area under the pdf to the left of <span class="math inline">\(x\)</span>, an integral that has no simpler form, and the quantile function has no explicit formula. <span class="math display">\[
+\begin{aligned}
+\text{pdf}\quad &amp; f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\left\{-\frac{(x-\mu)^2}{2\sigma^2}\right\},\qquad -\infty&lt;x&lt;\infty\\
+\text{CDF}\quad &amp; F(x)=\int_{-\infty}^{x}f(t)\,dt\\
+\text{quantile function}\quad &amp; \text{the value $x$ for which $F(x)=u$}\\
+\text{mean}\quad &amp; E[X]=\mu\\
+\text{variance}\quad &amp; \text{Var}(X)=\sigma^2
+\end{aligned}
+\]</span> The R functions are <code>dnorm(x, mean = mu, sd = sigma)</code>, <code>pnorm()</code>, <code>qnorm()</code>, and <code>rnorm()</code>. They take the standard deviation <span class="math inline">\(\sigma\)</span>, not the variance <span class="math inline">\(\sigma^2\)</span>.</p>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-recurring" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-recurring-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-recurring-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-recurring-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.5: Four distributions that recur in this book, each with one choice of parameter values. Top: the pmf of the two counts (bars) and the pdf of the two continuous variables (curves). Bottom: the CDF, which rises in steps for a count, with a point at the value that the CDF takes at each jump, and smoothly for a continuous variable. The dotted line starts at the cumulative probability 0.5, and the arrow points to the median.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-recurring" class="quarto-xref">Figure&nbsp;<span>1.5</span></a> shows one member of each family. The two counts have a probability mass at every whole number, and their CDFs rise in steps. The CDFs of the two continuous variables rise smoothly. In each bottom panel, we read the median from the CDF as in <a href="#fig-cdf-quantile" class="quarto-xref">Figure&nbsp;<span>1.4</span></a>. For the <span class="math inline">\(\text{Binomial}(20, 0.6)\)</span> distribution, <span class="math inline">\(F(11)=0.40\)</span> lies below <span class="math inline">\(0.5\)</span> and <span class="math inline">\(F(12)=0.58\)</span> is the first value of the CDF that reaches it. The median is therefore <span class="math inline">\(12\)</span>, which is the value that <code>qbinom(0.5, size = 20, prob = 0.6)</code> returns.</p>
+<p>The table in <a href="../appendices/B-notation.html" class="quarto-xref"><span>Appendix B</span></a> lists the notation and the R functions for every distribution in this book. Exercise 1.5 asks you to look up three distributions that the boxes do not cover.</p>
+</section>
+</section>
+<section id="sec-joint-distributions" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="sec-joint-distributions"><span class="header-section-number">1.2</span> Multivariate distributions</h2>
+<p>So far, we have described one random variable at a time. The models in this book involve several random variables at once, such as a parameter and the data, the parameters of a model, or a series of observations. The distribution of several random variables together is called a <strong>multivariate distribution</strong>. In this section, we define the joint, marginal, and conditional distributions of <span class="math inline">\(d\)</span> random variables <span class="math inline">\(X_1,\ldots,X_d\)</span>. We illustrate these concepts with two variables, the <strong>bivariate</strong> case, which is enough to show how the distributions are related and allows us to draw them.</p>
+<p>Our first example concerns the weather. Sara has the impression that her train is late more often on cold mornings because frost causes problems on the tracks. Let <span class="math inline">\(X_1\)</span> be the temperature in degrees Celsius when her morning train departs on a winter day, and let <span class="math inline">\(X_2\)</span> indicate whether that train is on time, with <span class="math inline">\(X_2=1\)</span> if it is at most three minutes late and <span class="math inline">\(X_2=0\)</span> if it is later. What is the probability of an on-time train on a cold morning? And if we know that her train was late, what can we infer about the temperature at the time? To answer these questions, we need the distribution of the two variables together.</p>
+<section id="joint-distributions" class="level3" data-number="1.2.1">
+<h3 data-number="1.2.1" class="anchored" data-anchor-id="joint-distributions"><span class="header-section-number">1.2.1</span> Joint distributions</h3>
+<p>The <strong>joint distribution</strong> of <span class="math inline">\(X_1,\ldots,X_d\)</span> describes the probability distribution over the possible values of all <span class="math inline">\(d\)</span> variables together. For discrete variables, it is given by a joint pmf, <span class="math inline">\(f(x_1,\ldots,x_d)=P(X_1=x_1,\ldots,X_d=x_d)\)</span>, which sums to one over all combinations of values. For continuous variables, it is given by a joint pdf <span class="math inline">\(f(x_1,\ldots,x_d)\)</span>. The probability that the variables fall in a region is the integral of the joint pdf over that region, and the integral over all values is one. A joint distribution can also combine discrete and continuous variables. We then sum over the possible values of the discrete variables and integrate over the continuous variables.</p>
+<p>We specify the joint distribution of temperature and the on-time indicator in two steps. First, we model the temperature on a winter morning with a Normal distribution with mean 3 and standard deviation 4, <span class="math inline">\(X_1\sim\text{N}(3,4^2)\)</span>. Second, we specify how the probability of an on-time train depends on temperature. On mild mornings, the train is on time with probability 0.85. As the temperature drops below freezing, this probability decreases smoothly, eventually leveling off at 0.50 in hard frost. To describe this relationship, we use the CDF <span class="math inline">\(G\)</span> of a <span class="math inline">\(\text{N}(-2,2^2)\)</span> distribution. We use this CDF only because it provides a smooth curve that rises from zero to one as temperature increases, not because it describes the distribution of temperature. The probability of an on-time train at temperature <span class="math inline">\(x_1\)</span> is then <span class="math display">\[
+P(X_2=1\mid X_1=x_1)=0.50+0.35\,G(x_1),
+\]</span> where the vertical bar reads “given”. For each fixed temperature, the probabilities of a late and an on-time train define a distribution of <span class="math inline">\(X_2\)</span>. It is the distribution of <span class="math inline">\(X_2\)</span> given that <span class="math inline">\(X_1=x_1\)</span>, which is called a <strong>conditional distribution</strong>, and we write its pmf as <span class="math inline">\(f(x_2\mid x_1)\)</span>.</p>
+<p>The joint distribution of temperature and the on-time indicator is the product of the pdf of temperature and the conditional pmf of the on-time indicator: <span class="math display">\[
+f(x_1,x_2)=f(x_1)\,f(x_2\mid x_1).
+\]</span> It is a density in <span class="math inline">\(x_1\)</span> and a probability mass in <span class="math inline">\(x_2\)</span>. In R, we write the on-time probability as a function of temperature and use <code>dbinom()</code> with a single trial for the conditional pmf:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>p_on_time <span class="ot">&lt;-</span> <span class="cf">function</span>(temp) <span class="fl">0.50</span> <span class="sc">+</span> <span class="fl">0.35</span> <span class="sc">*</span> <span class="fu">pnorm</span>(temp, <span class="at">mean =</span> <span class="sc">-</span><span class="dv">2</span>, <span class="at">sd =</span> <span class="dv">2</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>f_weather <span class="ot">&lt;-</span> <span class="cf">function</span>(temp, on_time) {</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dnorm</span>(temp, <span class="at">mean =</span> <span class="dv">3</span>, <span class="at">sd =</span> <span class="dv">4</span>) <span class="sc">*</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">dbinom</span>(on_time, <span class="at">size =</span> <span class="dv">1</span>, <span class="at">prob =</span> <span class="fu">p_on_time</span>(temp))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">p_on_time</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">5</span>))</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.5233825 0.7944707 0.8499186</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The on-time probability is about 0.52 at <span class="math inline">\(-5\)</span> degrees, 0.79 at the freezing point, and 0.85 at 5 degrees. <a href="#fig-joint-weather" class="quarto-xref">Figure&nbsp;<span>1.6</span></a> shows how the two parts of the model combine into a joint distribution.</p>
+<p>The top left panel shows the pdf of temperature. The shaded area gives the probability that the temperature is below freezing. The top right panel shows how the probability of an on-time train depends on temperature. At each temperature, this probability determines how much of the temperature density is assigned to an on-time train and how much to a late train.</p>
+<p>The result is shown in the bottom left panel. The temperature density is divided into two parts: gray for an on-time train and purple for a late train. At every temperature, the two parts add up to the original density. The areas under these parts give the probabilities of an on-time and a late train, respectively.</p>
+<p>The bottom right panel shows what a late train tells us about the temperature. The purple curve is the distribution of temperature among mornings when the train was late, and the dashed curve is the distribution across all mornings. Late trains are more common on cold mornings, so knowing that the train was late shifts the distribution toward lower temperatures. This is the conditional distribution of temperature given a late train, which we examine below.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-joint-weather" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-joint-weather-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-joint-weather-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-joint-weather-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.6: The joint distribution of the temperature <span class="math inline">\(X_1\)</span> on a winter morning and the on-time indicator <span class="math inline">\(X_2\)</span> of Sara’s train. Top left: the marginal density of temperature, with the shaded area giving the probability of a morning below 0 degrees Celsius. Top right: the probability that the train is on time, conditional on temperature. Bottom left: the joint distribution, with the temperature density divided into a part for late trains (purple) and a part for on-time trains (gray). The areas of these parts give the marginal probabilities of a late and an on-time train. Bottom right: the conditional density of temperature given a late train (purple), obtained by dividing the purple part in the bottom left panel by its area. The dashed curve shows the marginal density of temperature. The dotted line marks 0 degrees.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="marginal-distributions" class="level3" data-number="1.2.2">
+<h3 data-number="1.2.2" class="anchored" data-anchor-id="marginal-distributions"><span class="header-section-number">1.2.2</span> Marginal distributions</h3>
+<p>What is the probability that Sara’s train is on time on a winter morning if we do not know the temperature? We must account for every possible temperature. We do this by integrating the joint distribution over all values of the variable we are not interested in: <span class="math display">\[
+f(x_2)=\int_{-\infty}^{\infty} f(x_1,x_2)\,dx_1.
+\]</span> This is the <strong>marginal distribution</strong> of <span class="math inline">\(X_2\)</span>. More generally, the marginal distribution of some of the <span class="math inline">\(d\)</span> variables is obtained by integrating the joint distribution over the other variables, or by summing over them when they are discrete. We evaluate the integral numerically for a late and an on-time train:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>p_late <span class="ot">&lt;-</span> <span class="fu">integrate</span>(f_weather, <span class="sc">-</span><span class="cn">Inf</span>, <span class="cn">Inf</span>, <span class="at">on_time =</span> <span class="dv">0</span>)<span class="sc">$</span>value</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>p_on   <span class="ot">&lt;-</span> <span class="fu">integrate</span>(f_weather, <span class="sc">-</span><span class="cn">Inf</span>, <span class="cn">Inf</span>, <span class="at">on_time =</span> <span class="dv">1</span>)<span class="sc">$</span>value</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">late =</span> p_late, <span class="at">on_time =</span> p_on, <span class="at">total =</span> p_late <span class="sc">+</span> p_on)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      late   on_time     total </span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.1961217 0.8038783 1.0000000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The two probabilities add to one. On a winter morning, Sara’s train is on time with probability 0.80 and late with probability 0.20. These probabilities correspond to the gray and purple areas in the bottom left panel of <a href="#fig-joint-weather" class="quarto-xref">Figure&nbsp;<span>1.6</span></a>.</p>
+<p>We can also obtain the marginal density of temperature by summing the joint distribution over the two values of <span class="math inline">\(X_2\)</span>. Because the conditional probabilities add to one at every temperature, <span class="math inline">\(f(x_1,0)+f(x_1,1)=f(x_1)\)</span>. This recovers the <span class="math inline">\(\text{N}(3,4^2)\)</span> density we started with.</p>
+</section>
+<section id="conditional-distributions" class="level3" data-number="1.2.3">
+<h3 data-number="1.2.3" class="anchored" data-anchor-id="conditional-distributions"><span class="header-section-number">1.2.3</span> Conditional distributions</h3>
+<p>Now suppose that Sara’s train is late. What does that tell us about the temperature? Sara is asking for the distribution of temperature given a late train, <span class="math inline">\(X_2=0\)</span>. This is again a conditional distribution, now of <span class="math inline">\(X_1\)</span> given <span class="math inline">\(X_2\)</span>. We obtain it from the joint distribution by restricting it to the observed value of <span class="math inline">\(X_2\)</span> and rescaling the result so that it integrates to one: <span class="math display">\[
+f(x_1\mid x_2)=\frac{f(x_1,x_2)}{f(x_2)}.
+\]</span> In the bottom left panel of <a href="#fig-joint-weather" class="quarto-xref">Figure&nbsp;<span>1.6</span></a>, the restriction to a late train is the purple part, and its area is the marginal probability of a late train, <span class="math inline">\(P(X_2=0)\approx0.20\)</span>. Dividing the purple part by its area gives the purple curve in the bottom right panel, which is the conditional density of temperature given a late train. In R, we divide the joint distribution for a late train by <code>p_late</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>f_temp_given_late <span class="ot">&lt;-</span> <span class="cf">function</span>(temp) <span class="fu">f_weather</span>(temp, <span class="at">on_time =</span> <span class="dv">0</span>) <span class="sc">/</span> p_late</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(f_temp_given_late, <span class="sc">-</span><span class="cn">Inf</span>, <span class="cn">Inf</span>)   <span class="co"># the conditional density integrates to one</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 with absolute error &lt; 3.5e-05</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(f_temp_given_late, <span class="sc">-</span><span class="cn">Inf</span>, <span class="dv">0</span>)     <span class="co"># P(X1 &lt; 0 | X2 = 0)</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.3830738 with absolute error &lt; 2.5e-07</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">pnorm</span>(<span class="dv">0</span>, <span class="at">mean =</span> <span class="dv">3</span>, <span class="at">sd =</span> <span class="dv">4</span>)                <span class="co"># P(X1 &lt; 0)</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.2266274</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A late train raises the probability that the temperature was below freezing from 0.23 to 0.38. Frost is still unlikely because mornings above zero are much more common than mornings below zero, so most late trains still depart on mornings above zero.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>Suppose instead that Sara’s train was on time. Is the probability that the temperature was below freezing higher or lower than 0.23, its value across all winter mornings? Decide before you compute anything, and then say how you would compute it with <code>f_weather()</code> and <code>p_on</code>.</p>
+</div>
+<p>Substituting the product representation of the joint distribution gives <span class="math display">\[
+f(x_1\mid x_2)=\frac{f(x_1)\,f(x_2\mid x_1)}{f(x_2)}.
+\]</span> This formula is <strong>Bayes’ rule</strong>. It gives the conditional distribution of temperature given the on-time indicator in terms of the distribution of temperature and the conditional distribution of the on-time indicator given temperature.</p>
+<p>We can also recover the conditional distribution that we originally specified by dividing the joint distribution by the marginal density of temperature: <span class="math inline">\(f(x_1,x_2)/f(x_1)=f(x_2\mid x_1)\)</span>. The same principle applies to <span class="math inline">\(d\)</span> variables. The conditional distribution of some variables given the others is the joint distribution divided by the marginal distribution of the variables being conditioned on.</p>
+</section>
+<section id="independence" class="level3" data-number="1.2.4">
+<h3 data-number="1.2.4" class="anchored" data-anchor-id="independence"><span class="header-section-number">1.2.4</span> Independence</h3>
+<p>In the weather example, knowing that Sara’s train was late changed the distribution of temperature. The two variables are therefore dependent. Random variables are <strong>independent</strong> when learning the value of one does not change the distribution of the other. For two variables, this means that <span class="math inline">\(f(x_2\mid x_1)=f(x_2)\)</span> for every <span class="math inline">\(x_1\)</span>, or equivalently that their joint distribution is the product of their marginal distributions, <span class="math inline">\(f(x_1,x_2)=f(x_1)f(x_2)\)</span>. In general, <span class="math inline">\(X_1,\ldots,X_d\)</span> are independent when <span class="math inline">\(f(x_1,\ldots,x_d)=f(x_1)\cdots f(x_d)\)</span>.</p>
+<p>The temperature and the on-time indicator would be independent if the probability of an on-time train were the same at every temperature. The conditional distribution of the on-time indicator given temperature would then be identical to its marginal distribution.</p>
+<p>Independence can also hold <strong>conditionally</strong>. Sara assumed that her twenty journeys are independent given the on-time probability <span class="math inline">\(\pi\)</span>. Under this assumption, the probability of a particular sequence with <span class="math inline">\(y\)</span> on-time arrivals is the product <span class="math inline">\(\pi^y(1-\pi)^{20-y}\)</span>, which leads to the Binomial distribution. However, the journeys are not independent when we account for uncertainty about <span class="math inline">\(\pi\)</span>. Observing a run of on-time trains makes higher values of <span class="math inline">\(\pi\)</span> more plausible, and therefore increases the probability that the next train will be on time.</p>
+</section>
+<section id="sec-sums-averages" class="level3" data-number="1.2.5">
+<h3 data-number="1.2.5" class="anchored" data-anchor-id="sec-sums-averages"><span class="header-section-number">1.2.5</span> Sums and averages</h3>
+<p>Many quantities in this book are sums or averages of random variables. We will repeatedly use three rules for their expectations and variances. For random variables <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> and constants <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>, we have <span class="math display">\[
+E[aX+bY]=aE[X]+bE[Y],\qquad
+\text{Var}(a+bX)=b^2\,\text{Var}(X),
+\]</span> and if <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> are independent, we also have <span class="math display">\[
+\text{Var}(X+Y)=\text{Var}(X)+\text{Var}(Y).
+\]</span> The first rule holds whether or not the variables are independent, whereas the third requires independence.</p>
+<p>Let’s apply these rules to the average <span class="math inline">\(\bar X=\frac{1}{N}\sum_{i=1}^{N}X_i\)</span> of <span class="math inline">\(N\)</span> independent variables with the same mean <span class="math inline">\(\mu\)</span> and variance <span class="math inline">\(\sigma^2\)</span>. The first rule gives <span class="math inline">\(E[\bar X]=\mu\)</span>. The third rule shows that the sum has variance <span class="math inline">\(N\sigma^2\)</span>, and the second rule, with <span class="math inline">\(b=1/N\)</span>, then gives <span class="math display">\[
+\text{Var}(\bar X)=\frac{\sigma^2}{N}.
+\]</span> The standard deviation of an average is therefore <span class="math inline">\(\sigma/\sqrt N\)</span>. In <a href="02-simulation.html" class="quarto-xref"><span>Chapter 2</span></a>, we use this result to quantify the accuracy of a simulation.</p>
+<p>We can also compute an expectation by first conditioning on another random variable and then averaging over its distribution. This is the <strong>law of total expectation</strong>, <span class="math inline">\(E[Y]=E[E[Y\mid X]]\)</span>. For example, let <span class="math inline">\(Y\)</span> be the number of on-time trains among Sara’s twenty journeys. Given the on-time probability <span class="math inline">\(\pi\)</span>, the on-time indicator of each journey has expectation <span class="math inline">\(\pi\)</span>, so <span class="math inline">\(E[Y\mid\pi]=20\pi\)</span>. Averaging over Sara’s prior distribution gives <span class="math inline">\(E[Y]=E[E[Y\mid\pi]]=20\,E[\pi]=20\times 7/12\approx 11.67\)</span>.</p>
+</section>
+</section>
+<section id="sec-change-of-variables" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="sec-change-of-variables"><span class="header-section-number">1.3</span> Transformations of random variables</h2>
+<p>Sara’s colleague Joost prefers to think about punctuality in terms of odds. If three trains are on time for every late one, the odds are 3 and the on-time probability is <span class="math inline">\(3/4\)</span>. In general, the <strong>odds</strong> are <span class="math inline">\(\omega=\pi/(1-\pi)\)</span>, and we recover the probability through <span class="math inline">\(\pi=\omega/(1+\omega)\)</span>. Sara’s <span class="math inline">\(\text{Beta}(7,5)\)</span> prior describes her beliefs about <span class="math inline">\(\pi\)</span>, and these beliefs imply a distribution for the odds. But what is this distribution?</p>
+<p>A function of a random variable is itself a random variable. In this section, we show how to obtain its distribution. We start with probabilities, which are straightforward, and then turn to densities, which require more care.</p>
+<section id="probabilities-carry-over" class="level3" data-number="1.3.1">
+<h3 data-number="1.3.1" class="anchored" data-anchor-id="probabilities-carry-over"><span class="header-section-number">1.3.1</span> Probabilities carry over</h3>
+<p>We can describe an event on either scale. The odds exceed 4 exactly when the on-time probability exceeds <span class="math inline">\(4/5\)</span>, so that <span class="math inline">\(P(\omega&gt;4)=P(\pi&gt;0.8)\)</span>. More generally, the odds increase with <span class="math inline">\(\pi\)</span>, so the event <span class="math inline">\(\omega\le w\)</span> is the same as the event <span class="math inline">\(\pi\le w/(1+w)\)</span>. The CDF of the odds therefore follows from the CDF of the probability: <span class="math display">\[
+F_\omega(w)=P(\omega\le w)=P\!\left(\pi\le\frac{w}{1+w}\right)=F_\pi\!\left(\frac{w}{1+w}\right).
+\]</span> Until now, the argument of <span class="math inline">\(f\)</span> or <span class="math inline">\(F\)</span> indicated the variable concerned. Because we now have two scales for the same quantity, we add a subscript to make the variable explicit. In R, we compute the CDF of the odds from <code>pbeta()</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>F_odds <span class="ot">&lt;-</span> <span class="cf">function</span>(w) <span class="fu">pbeta</span>(w <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> w), <span class="dv">7</span>, <span class="dv">5</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> <span class="fu">F_odds</span>(<span class="dv">4</span>)                               <span class="co"># P(odds &gt; 4)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.05040957</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span> <span class="sc">-</span> <span class="fu">pbeta</span>(<span class="fl">0.8</span>, <span class="dv">7</span>, <span class="dv">5</span>)                        <span class="co"># P(pi &gt; 0.8)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.05040957</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="fu">qbeta</span>(<span class="fl">0.5</span>, <span class="dv">7</span>, <span class="dv">5</span>) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> <span class="fu">qbeta</span>(<span class="fl">0.5</span>, <span class="dv">7</span>, <span class="dv">5</span>))   <span class="co"># the median of the odds</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1.42783</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The first two lines give the same probability. Quantiles carry over in the same way. Half of the prior probability lies below the median of <span class="math inline">\(\pi\)</span>, and the same half lies below the corresponding odds. The median of the odds is therefore the odds at the median probability, which is what the third line computes.</p>
+</section>
+<section id="densities-need-one-more-factor" class="level3" data-number="1.3.2">
+<h3 data-number="1.3.2" class="anchored" data-anchor-id="densities-need-one-more-factor"><span class="header-section-number">1.3.2</span> Densities need one more factor</h3>
+<p>Densities do not carry over as easily. The density of the odds is the derivative of its CDF. Using the chain rule, we obtain <span class="math display">\[
+f_\omega(w)=\frac{d}{dw}F_\pi\!\left(\frac{w}{1+w}\right)
+=f_\pi\!\left(\frac{w}{1+w}\right)\cdot\frac{1}{(1+w)^2}.
+\]</span> The first factor is the prior density evaluated at the probability that corresponds to the odds <span class="math inline">\(w\)</span>. The second factor is the derivative of <span class="math inline">\(w/(1+w)\)</span>. Without this second factor, the result is not a density, as we can verify in R:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>d_odds <span class="ot">&lt;-</span> <span class="cf">function</span>(w) <span class="fu">dbeta</span>(w <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> w), <span class="dv">7</span>, <span class="dv">5</span>) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> w)<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>d_plug <span class="ot">&lt;-</span> <span class="cf">function</span>(w) <span class="fu">dbeta</span>(w <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">+</span> w), <span class="dv">7</span>, <span class="dv">5</span>)   <span class="co"># without the derivative factor</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(d_odds, <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="cn">Inf</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 with absolute error &lt; 1.1e-14</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(d_plug, <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="cn">Inf</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 9.166667 with absolute error &lt; 1e-13</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The function with the derivative factor integrates to one, whereas the function without it integrates to more than nine.</p>
+<p>Why do we need the second factor? A density is a probability per unit of length, and a transformation changes lengths. The left panel of <a href="#fig-odds" class="quarto-xref">Figure&nbsp;<span>1.7</span></a> shows two intervals of on-time probabilities with the same width, <span class="math inline">\([0.5,0.6]\)</span> and <span class="math inline">\([0.8,0.9]\)</span>. On the odds scale, the first interval becomes <span class="math inline">\([1,1.5]\)</span> and the second becomes <span class="math inline">\([4,9]\)</span>, which is ten times as long. Each interval retains its probability under the transformation, but that probability is now spread over a different length. The same probability over a longer interval gives a lower density. The factor <span class="math inline">\(1/(1+w)^2\)</span> gives the length of a small interval on the probability scale relative to the length of the corresponding interval on the odds scale.</p>
+<p>The right panel of <a href="#fig-odds" class="quarto-xref">Figure&nbsp;<span>1.7</span></a> compares the correctly transformed density with the function obtained without the derivative factor. Even after rescaling the latter to integrate to one, the two functions have different shapes. Omitting the derivative factor assigns too little density to small odds and too much to large odds, where the transformation stretches intervals the most.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-odds" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-odds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-odds-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-odds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.7: From on-time probability to odds. Left: the transformation <span class="math inline">\(\omega = \pi/(1-\pi)\)</span> maps the intervals <span class="math inline">\([0.5, 0.6]\)</span> and <span class="math inline">\([0.8, 0.9]\)</span> of equal width to odds intervals of width 0.5 and 5. Right: the density <span class="math inline">\(f_\omega\)</span> obtained by the change-of-variables formula (purple) and the function without the derivative factor, rescaled to area one (dashed). Odds above 8 are not shown.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The same argument applies to any one-to-one transformation, which gives us the following general result.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Change of variables</p>
+</div>
+<p>Let <span class="math inline">\(Y=g(X)\)</span>, where <span class="math inline">\(g\)</span> is a one-to-one transformation with a differentiable inverse <span class="math inline">\(g^{-1}\)</span>. The density of <span class="math inline">\(Y\)</span> is <span class="math display">\[
+f_Y(y)=f_X\!\left(g^{-1}(y)\right)\left|\frac{d}{dy}g^{-1}(y)\right|.
+\]</span> The first factor is the density of <span class="math inline">\(X\)</span> at the value that corresponds to <span class="math inline">\(y\)</span>. The second factor, called the <strong>Jacobian</strong>, accounts for the change of scale. The absolute value is needed for decreasing transformations, which have a negative derivative. On the log scale, the Jacobian becomes an additive term: <span class="math display">\[
+\log f_Y(y)=\log f_X\!\left(g^{-1}(y)\right)+\log\left|\frac{d}{dy}g^{-1}(y)\right|.
+\]</span></p>
+</div>
+<p>For the odds, we have <span class="math inline">\(g^{-1}(w)=w/(1+w)\)</span> and the Jacobian is <span class="math inline">\(1/(1+w)^2\)</span>, in agreement with our derivation above.</p>
+<p>We have seen that probabilities and quantiles carry over to the new scale. Expectations, in general, do not. For example, the prior mean of the odds is not equal to the odds at the prior mean of <span class="math inline">\(\pi\)</span>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(<span class="cf">function</span>(w) w <span class="sc">*</span> <span class="fu">d_odds</span>(w), <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="cn">Inf</span>)   <span class="co"># mean of the odds</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1.75 with absolute error &lt; 1.9e-14</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>(<span class="dv">7</span> <span class="sc">/</span> <span class="dv">12</span>) <span class="sc">/</span> (<span class="dv">1</span> <span class="sc">-</span> <span class="dv">7</span> <span class="sc">/</span> <span class="dv">12</span>)   <span class="co"># the odds at the mean of pi</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 1.4</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>In general, <span class="math inline">\(E[g(X)]\)</span> need not equal <span class="math inline">\(g(E[X])\)</span>. To summarize a transformed quantity, we should therefore transform first and then take the expectation.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>Let <span class="math inline">\(X\sim\text{Unif}(0,1)\)</span> and <span class="math inline">\(Y=X^2\)</span>. Before calculating, decide whether the density of <span class="math inline">\(Y\)</span> is higher near zero or near one. Then derive it with the change-of-variables formula.</p>
+</div>
+</section>
+<section id="two-transformations-that-return-later" class="level3" data-number="1.3.3">
+<h3 data-number="1.3.3" class="anchored" data-anchor-id="two-transformations-that-return-later"><span class="header-section-number">1.3.3</span> Two transformations that return later</h3>
+<p><strong>Log-odds.</strong> The odds are positive, but their logarithm, the <strong>log-odds</strong> <span class="math inline">\(\psi=\log\{\pi/(1-\pi)\}\)</span>, can take any real value. The inverse transformation is <span class="math inline">\(\pi=e^\psi/(1+e^\psi)\)</span>, which is implemented in R as <code>plogis()</code>. Its derivative is <span class="math display">\[
+\frac{d\pi}{d\psi}=\frac{e^\psi}{(1+e^\psi)^2}=\pi(1-\pi).
+\]</span> The density of the log-odds is therefore <span class="math inline">\(f_\psi(\psi)=f_\pi(\pi)\,\pi(1-\pi)\)</span>, where <span class="math inline">\(\pi\)</span> is computed from <span class="math inline">\(\psi\)</span>, and the log Jacobian is <span class="math inline">\(\log\pi+\log(1-\pi)\)</span>. We can verify that this density integrates to one:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>d_logodds <span class="ot">&lt;-</span> <span class="cf">function</span>(psi) {</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">plogis</span>(psi)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">dbeta</span>(p, <span class="dv">7</span>, <span class="dv">5</span>) <span class="sc">*</span> p <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> p)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(d_logodds, <span class="at">lower =</span> <span class="sc">-</span><span class="cn">Inf</span>, <span class="at">upper =</span> <span class="cn">Inf</span>)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1 with absolute error &lt; 5.7e-07</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>A variable that can take any real value is convenient for algorithms that propose new values by adding a random step, because such a step cannot leave the set of possible values. For this reason, we propose new values for a standard deviation on the log scale in <a href="08-metropolis-hastings.html" class="quarto-xref"><span>Chapter 8</span></a>. Transformed scales are also used to specify prior distributions, as we do for the log-odds in <a href="03-bayesian-inference-recap.html" class="quarto-xref"><span>Chapter 3</span></a>. When transforming a density from one scale to another, we must account for the Jacobian.</p>
+<p><strong>Location and scale.</strong> Let <span class="math inline">\(X=\mu+\sigma Z\)</span> with <span class="math inline">\(\sigma&gt;0\)</span>. The inverse transformation is <span class="math inline">\(z=(x-\mu)/\sigma\)</span>, with derivative <span class="math inline">\(1/\sigma\)</span>, so that <span class="math display">\[
+f_X(x)=\frac{1}{\sigma}\,f_Z\!\left(\frac{x-\mu}{\sigma}\right).
+\]</span> If <span class="math inline">\(Z\)</span> has a standard Normal distribution, with mean zero and variance one, this is the density of the Normal distribution with mean <span class="math inline">\(\mu\)</span> and variance <span class="math inline">\(\sigma^2\)</span>, which we write as <span class="math inline">\(\text{N}(\mu,\sigma^2)\)</span>. Thus, every Normal variable is a shifted and rescaled standard Normal variable. The rules of <a href="#sec-sums-averages" class="quarto-xref"><span>Section 1.2.5</span></a> confirm its mean, <span class="math inline">\(\mu+\sigma E[Z]=\mu\)</span>, and its variance, <span class="math inline">\(\sigma^2\,\text{Var}(Z)=\sigma^2\)</span>. The proposals in <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a> have this form, where <span class="math inline">\(\mu\)</span> is the current state of the algorithm and <span class="math inline">\(\sigma\)</span> is the step size.</p>
+</section>
+<section id="sec-pit" class="level3" data-number="1.3.4">
+<h3 data-number="1.3.4" class="anchored" data-anchor-id="sec-pit"><span class="header-section-number">1.3.4</span> A variable transformed by its own CDF</h3>
+<p>What happens if we transform a random variable using its own CDF? Let <span class="math inline">\(X\)</span> be a continuous random variable with a strictly increasing CDF <span class="math inline">\(F\)</span>, and define <span class="math inline">\(U=F(X)\)</span>. The new variable <span class="math inline">\(U\)</span> lies between zero and one. For any <span class="math inline">\(u\)</span> in this range, the event <span class="math inline">\(F(X)\le u\)</span> is the same as the event <span class="math inline">\(X\le F^{-1}(u)\)</span>, so <span class="math display">\[
+P(U\le u)=P\!\left(X\le F^{-1}(u)\right)=F\!\left(F^{-1}(u)\right)=u.
+\]</span> This is the CDF of a uniform distribution on <span class="math inline">\((0,1)\)</span>. Thus, whatever the distribution of <span class="math inline">\(X\)</span>, its cumulative probability <span class="math inline">\(F(X)\)</span> is uniformly distributed. This result is known as the <strong>probability integral transform</strong>. For Sara, it means that under her prior distribution, <span class="math inline">\(\pi\)</span> is equally likely to fall in any of ten intervals that each contain one tenth of the prior probability.</p>
+<p>The argument also works in the other direction. Suppose we start with <span class="math inline">\(U\sim\text{Unif}(0,1)\)</span> and define <span class="math inline">\(X=F^{-1}(U)\)</span>. Because <span class="math inline">\(F\)</span> is increasing, the events <span class="math inline">\(F^{-1}(U)\le x\)</span> and <span class="math inline">\(U\le F(x)\)</span> are the same, so <span class="math display">\[
+P(X\le x)=P\!\left(F^{-1}(U)\le x\right)=P\!\left(U\le F(x)\right)=F(x).
+\]</span> The last equality holds because a uniform variable falls below any number <span class="math inline">\(u\)</span> in <span class="math inline">\([0,1]\)</span> with probability <span class="math inline">\(u\)</span>. The variable <span class="math inline">\(X\)</span> therefore has CDF <span class="math inline">\(F\)</span>. Thus, transforming a uniform variable using a quantile function gives a variable with the distribution to which that quantile function belongs.</p>
+<p>We can verify both directions using Sara’s prior:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>pi_draws <span class="ot">&lt;-</span> <span class="fu">rbeta</span>(<span class="dv">10000</span>, <span class="dv">7</span>, <span class="dv">5</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="co"># every prior draw replaced by its cumulative probability</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>u_draws <span class="ot">&lt;-</span> <span class="fu">pbeta</span>(pi_draws, <span class="dv">7</span>, <span class="dv">5</span>)</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="co"># uniform draws pushed through the quantile function</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>x_draws <span class="ot">&lt;-</span> <span class="fu">qbeta</span>(<span class="fu">runif</span>(<span class="dv">10000</span>), <span class="dv">7</span>, <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-pit" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-pit-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.8: A variable transformed by its own CDF, and a uniform variable transformed by a quantile function. Left: 10,000 draws from the Beta(7,5) prior, each replaced by its cumulative probability. The histogram is flat, with the Unif(0,1) density dashed. Right: 10,000 uniform draws pushed through the Beta(7,5) quantile function, with the Beta(7,5) density overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-pit" class="quarto-xref">Figure&nbsp;<span>1.8</span></a> illustrates both transformations. The cumulative probabilities of the prior draws follow a uniform distribution, while the transformed uniform draws follow the <span class="math inline">\(\text{Beta}(7,5)\)</span> distribution. The second direction is particularly useful for computation, because if we can generate uniform draws and evaluate a quantile function, we can generate draws from the corresponding distribution. In <a href="02-simulation.html" class="quarto-xref"><span>Chapter 2</span></a>, we use this result to construct a sampling method.</p>
+</section>
+<section id="more-than-one-variable" class="level3" data-number="1.3.5">
+<h3 data-number="1.3.5" class="anchored" data-anchor-id="more-than-one-variable"><span class="header-section-number">1.3.5</span> More than one variable</h3>
+<p>The change-of-variables formula has a version for several variables. In one dimension, a transformation changes lengths, and the Jacobian accounts for this change in the density. In two dimensions, a transformation changes areas. For example, a linear transformation maps a square to a parallelogram. The transformed pair of variables lies in the parallelogram with the same probability as the original pair lies in the square. If the parallelogram is smaller, the same probability lies in a smaller area, and the density is higher. For a linear transformation, the absolute value of the determinant of its matrix is the factor by which areas change.</p>
+<p>More generally, let <span class="math inline">\(\mathbf{X}=(X_1,\ldots,X_d)\)</span> have joint density <span class="math inline">\(f_{\mathbf X}\)</span>, and let <span class="math inline">\(\mathbf{Y}=g(\mathbf{X})\)</span>, where <span class="math inline">\(g\)</span> is a one-to-one transformation with a differentiable inverse <span class="math inline">\(\mathbf{x}=g^{-1}(\mathbf{y})\)</span>. Then <span class="math display">\[
+f_{\mathbf Y}(\mathbf y)=f_{\mathbf X}\!\left(g^{-1}(\mathbf y)\right)\left|\det J(\mathbf y)\right|,
+\]</span> where <span class="math inline">\(J(\mathbf y)\)</span> is the <span class="math inline">\(d\times d\)</span> matrix of partial derivatives of the inverse transformation. Its entry in row <span class="math inline">\(i\)</span> and column <span class="math inline">\(j\)</span> is <span class="math inline">\(\partial x_i/\partial y_j\)</span>, the derivative of <span class="math inline">\(x_i\)</span> with respect to <span class="math inline">\(y_j\)</span> when the other components of <span class="math inline">\(\mathbf y\)</span> are held fixed. The absolute value of its determinant is the Jacobian. In two dimensions, it accounts for changes in area, and in higher dimensions, for changes in volume. We work out two special cases.</p>
+<p>In the first case, every variable is transformed separately, so that <span class="math inline">\(y_j\)</span> depends only on <span class="math inline">\(x_j\)</span>. The matrix <span class="math inline">\(J\)</span> is then diagonal, and the determinant of a diagonal matrix is the product of its diagonal entries. The Jacobian is therefore the product of the one-dimensional Jacobians, and the log Jacobian is the sum of their logarithms. For example, suppose we rewrite a model with a mean <span class="math inline">\(\mu\)</span> and a standard deviation <span class="math inline">\(\sigma\)</span> in terms of <span class="math inline">\(y_1=\mu\)</span> and <span class="math inline">\(y_2=\log\sigma\)</span>. The inverse transformation is <span class="math inline">\(\mu=y_1\)</span> and <span class="math inline">\(\sigma=e^{y_2}\)</span>. The mean is not transformed and contributes a factor of one. The derivative of <span class="math inline">\(e^{y_2}\)</span> with respect to <span class="math inline">\(y_2\)</span> is <span class="math inline">\(e^{y_2}=\sigma\)</span>. The Jacobian is therefore <span class="math inline">\(1\times\sigma=\sigma\)</span>, which is also the Jacobian of the transformation <span class="math inline">\(y_2=\log\sigma\)</span> of the standard deviation alone.</p>
+<p>In the second case, the transformation is linear. We write it as <span class="math inline">\(\mathbf{X}=A\mathbf{Z}\)</span> for an invertible matrix <span class="math inline">\(A\)</span>, so that <span class="math inline">\(\mathbf Z\)</span> holds the original variables and <span class="math inline">\(\mathbf X\)</span> the transformed variables. The inverse transformation is <span class="math inline">\(\mathbf z=A^{-1}\mathbf x\)</span>, and its matrix of partial derivatives is <span class="math inline">\(A^{-1}\)</span>. Because <span class="math inline">\(\det(A^{-1})=1/\det A\)</span>, the change-of-variables formula becomes <span class="math display">\[
+f_{\mathbf X}(\mathbf x)=\frac{f_{\mathbf Z}(A^{-1}\mathbf x)}{\left|\det A\right|}.
+\]</span> The transformation multiplies every area, or every volume in more than two dimensions, by <span class="math inline">\(|\det A|\)</span>, and the density is divided by the same factor.</p>
+<p>To illustrate, let <span class="math inline">\(Z_1\)</span> and <span class="math inline">\(Z_2\)</span> be independent standard Normal variables. Because they are independent, their joint density is the product of two standard Normal densities, <span class="math inline">\(f_{\mathbf Z}(z_1,z_2)=\frac{1}{2\pi}\exp\{-(z_1^2+z_2^2)/2\}\)</span>. We choose a number <span class="math inline">\(\rho\)</span> with <span class="math inline">\(-1&lt;\rho&lt;1\)</span> and define <span class="math display">\[
+X_1=Z_1,\qquad X_2=\rho Z_1+\sqrt{1-\rho^2}\,Z_2.
+\]</span> The first variable is unchanged, and the second combines the two independent variables. In matrix form, this is <span class="math inline">\(\mathbf X=A\mathbf Z\)</span> with <span class="math display">\[
+A=\begin{pmatrix}1 &amp; 0\\ \rho &amp; \sqrt{1-\rho^2}\end{pmatrix}.
+\]</span> For a two-by-two matrix, the determinant is the product of the diagonal entries minus the product of the other two entries. Here, <span class="math inline">\(\det A=1\times\sqrt{1-\rho^2}-0\times\rho=\sqrt{1-\rho^2}\)</span>.</p>
+<p>To obtain the joint density of <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_2\)</span>, we express the original variables in terms of the transformed variables. From the definitions above, <span class="math inline">\(z_1=x_1\)</span> and <span class="math inline">\(z_2=(x_2-\rho x_1)/\sqrt{1-\rho^2}\)</span>. Substituting these expressions into <span class="math inline">\(f_{\mathbf Z}\)</span> and dividing by the determinant gives <span class="math display">\[
+f_{\mathbf X}(x_1,x_2)=\frac{1}{2\pi\sqrt{1-\rho^2}}
+\exp\!\left\{-\frac{x_1^2-2\rho x_1x_2+x_2^2}{2(1-\rho^2)}\right\}.
+\]</span> This is the density of the <strong>bivariate Normal distribution</strong> with means zero, variances one, and correlation <span class="math inline">\(\rho\)</span>. We apply the transformation to 5,000 draws, using <span class="math inline">\(\rho = 0.9\)</span>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>rho <span class="ot">&lt;-</span> <span class="fl">0.9</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>z1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">5000</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>z2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">5000</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>x1 <span class="ot">&lt;-</span> z1</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>x2 <span class="ot">&lt;-</span> rho <span class="sc">*</span> z1 <span class="sc">+</span> <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">-</span> rho<span class="sc">^</span><span class="dv">2</span>) <span class="sc">*</span> z2</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">sd_x1 =</span> <span class="fu">sd</span>(x1), <span class="at">sd_x2 =</span> <span class="fu">sd</span>(x2), <span class="at">correlation =</span> <span class="fu">cor</span>(x1, x2))</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       sd_x1       sd_x2 correlation </span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   1.0093114   1.0113253   0.9007532</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-bvn-transform" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bvn-transform-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="01-probability_files/figure-html/fig-bvn-transform-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bvn-transform-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1.9: A linear transformation of two independent standard Normal variables with <span class="math inline">\(\rho = 0.9\)</span>. Left: 5,000 draws of <span class="math inline">\((Z_1, Z_2)\)</span> and a square with sides of length one. Right: the same draws after the transformation, which have a correlation of 0.9. The square has become a parallelogram whose area is <span class="math inline">\(\sqrt{1 - \rho^2} \approx 0.44\)</span>, the determinant of the transformation.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The transformed draws have standard deviations close to one and a correlation close to 0.9. <a href="#fig-bvn-transform" class="quarto-xref">Figure&nbsp;<span>1.9</span></a> shows what the transformation does to an area. The square in the left panel has area one, and the parallelogram in the right panel has area <span class="math inline">\(\sqrt{1-\rho^2}\approx 0.44\)</span>. The pair <span class="math inline">\((X_1,X_2)\)</span> lies in the parallelogram with the same probability as <span class="math inline">\((Z_1,Z_2)\)</span> lies in the square. The same probability over a smaller area gives a higher density, which is why <span class="math inline">\(f_{\mathbf Z}\)</span> is divided by <span class="math inline">\(|\det A|\)</span>.</p>
+<p>The construction also gives us the marginal distribution of <span class="math inline">\(X_1\)</span> and the conditional distribution of <span class="math inline">\(X_2\)</span> given <span class="math inline">\(X_1\)</span>. The first variable is <span class="math inline">\(Z_1\)</span> itself, so <span class="math inline">\(X_1\sim\text{N}(0,1)\)</span>. Given <span class="math inline">\(X_1=x_1\)</span>, the second variable is <span class="math inline">\(\rho x_1+\sqrt{1-\rho^2}\,Z_2\)</span>. Because <span class="math inline">\(Z_2\)</span> is independent of <span class="math inline">\(Z_1\)</span>, it still has a standard Normal distribution given <span class="math inline">\(X_1=x_1\)</span>. The second variable is then a shifted and rescaled standard Normal variable, so that <span class="math display">\[
+X_2\mid X_1=x_1\;\sim\;\text{N}\!\left(\rho x_1,\;1-\rho^2\right).
+\]</span> The joint density is the product of this marginal density and this conditional density, as in <a href="#sec-joint-distributions" class="quarto-xref"><span>Section 1.2</span></a>. We will use this correlated pair as a test case for the sampling algorithms in <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a> and <a href="09-gibbs-sampling.html" class="quarto-xref"><span>Chapter 9</span></a>.</p>
+<p>Finally, some functions combine variables and cannot be inverted. For example, a sum <span class="math inline">\(X_1+X_2\)</span> is a single number computed from two. To obtain its density, we must integrate the joint density over all pairs that have the same sum. This integral may need to be evaluated numerically. In <a href="02-simulation.html" class="quarto-xref"><span>Chapter 2</span></a>, we take a different approach. If we can draw <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_2\)</span> jointly, adding their draws gives draws of the sum, without having to compute the integral.</p>
+</section>
+</section>
+<section id="chapter-summary" class="level2" data-number="1.4">
+<h2 data-number="1.4" class="anchored" data-anchor-id="chapter-summary"><span class="header-section-number">1.4</span> Chapter summary</h2>
+<p>In this chapter, you reviewed the probability theory that the rest of the book builds on.</p>
+<ul>
+<li>A <strong>density</strong> assigns probabilities to intervals through areas. <strong>Expectations</strong> are probability-weighted sums, <span class="math inline">\(\sum_x g(x)f(x)\)</span>, or integrals, <span class="math inline">\(\int g(x)f(x)\,dx\)</span>, and means, variances, and event probabilities can all be written this way. The <strong>CDF</strong> is <span class="math inline">\(F(x)=P(X\le x)\)</span>, and for a continuous, strictly increasing CDF, the <strong>quantile function</strong> <span class="math inline">\(F^{-1}\)</span> is its inverse.</li>
+<li>A <strong>multivariate distribution</strong> describes several random variables together. The <strong>joint distribution</strong> of two variables is the product of a marginal and a conditional distribution, <span class="math inline">\(f(x,y)=f(x)f(y\mid x)\)</span>. Integrating or summing out one variable gives the <strong>marginal distribution</strong> of the other. Restricting the joint distribution to an observed value and rescaling gives a <strong>conditional distribution</strong>. Bayes’ rule is this step with the joint distribution written as a product, so the posterior is proportional to the product of prior and likelihood.</li>
+<li>Expectations of sums add. Variances of sums add when the variables are <strong>independent</strong>, and an average of <span class="math inline">\(N\)</span> independent variables with variance <span class="math inline">\(\sigma^2\)</span> has variance <span class="math inline">\(\sigma^2/N\)</span>.</li>
+<li>Under a transformation, probabilities and quantiles carry over to the new scale, expectations in general do not, and densities acquire a <strong>Jacobian</strong> factor, <span class="math inline">\(f_Y(y)=f_X(g^{-1}(y))\,|dg^{-1}(y)/dy|\)</span>. For several variables the factor is the absolute determinant of the matrix of partial derivatives of the inverse transformation.</li>
+<li>A continuous variable transformed by its own CDF is uniformly distributed, and a uniform variable transformed by a quantile function <span class="math inline">\(F^{-1}\)</span> has CDF <span class="math inline">\(F\)</span>.</li>
+<li>A linear transformation of two independent standard Normal variables gives the <strong>bivariate Normal distribution</strong> with correlation <span class="math inline">\(\rho\)</span>, whose conditional distributions are <span class="math inline">\(\text{N}(\rho x_1, 1-\rho^2)\)</span>.</li>
+</ul>
+</section>
+<section id="quiz-answers" class="level2" data-number="1.5">
+<h2 data-number="1.5" class="anchored" data-anchor-id="quiz-answers"><span class="header-section-number">1.5</span> Quiz answers</h2>
+<p><strong>Quiz 1.</strong> <span class="math inline">\(P(0.6 &lt; \pi &lt; 0.8) = E[g(\pi)]\)</span> with <span class="math inline">\(g(\pi) = \mathbb{1}\{0.6 &lt; \pi &lt; 0.8\}\)</span>, the function that equals one inside the interval and zero outside it, and the expectation taken under the <span class="math inline">\(\text{Beta}(7, 5)\)</span> prior. Its value is <code>pbeta(0.8, 7, 5) - pbeta(0.6, 7, 5)</code> <span class="math inline">\(= 0.417\)</span>.</p>
+<p><strong>Quiz 2.</strong> It is lower. The probability of frost across all mornings is an average of the probability of frost given a late train and the probability of frost given an on-time train, weighted by the probabilities of a late and an on-time train: <span class="math display">\[
+P(X_1&lt;0)=P(X_1&lt;0\mid X_2=0)\,P(X_2=0)+P(X_1&lt;0\mid X_2=1)\,P(X_2=1).
+\]</span> A late train raised the probability of frost to 0.38, so an on-time train must lower it below 0.23. The conditional density of temperature given an on-time train is <code>f_weather(temp, on_time = 1) / p_on</code>, and integrating it over the temperatures below zero gives 0.19.</p>
+<p><strong>Quiz 3.</strong> Squaring moves every value in <span class="math inline">\((0,1)\)</span> toward zero and compresses the values near zero the most. The interval <span class="math inline">\([0, 0.1]\)</span> of <span class="math inline">\(X\)</span> becomes the interval <span class="math inline">\([0, 0.01]\)</span> of <span class="math inline">\(Y\)</span>, with the same probability on a tenth of the length, so the density of <span class="math inline">\(Y\)</span> is higher near zero. The inverse transformation is <span class="math inline">\(g^{-1}(y)=\sqrt{y}\)</span> with derivative <span class="math inline">\(1/(2\sqrt{y})\)</span>, and <span class="math inline">\(f_X=1\)</span> on <span class="math inline">\((0,1)\)</span>, so <span class="math inline">\(f_Y(y)=1/(2\sqrt{y})\)</span> for <span class="math inline">\(0&lt;y&lt;1\)</span>. The density is unbounded near zero and equals <span class="math inline">\(1/2\)</span> at one.</p>
+</section>
+<section id="exercises" class="level2" data-number="1.6">
+<h2 data-number="1.6" class="anchored" data-anchor-id="exercises"><span class="header-section-number">1.6</span> Exercises</h2>
+<section id="conceptual-exercises" class="level3" data-number="1.6.1">
+<h3 data-number="1.6.1" class="anchored" data-anchor-id="conceptual-exercises"><span class="header-section-number">1.6.1</span> Conceptual exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.1 (Densities and probabilities)</strong> Sara’s prior is <span class="math inline">\(\pi\sim\text{Beta}(7,5)\)</span>.</p>
+<ol type="a">
+<li>Evaluate the prior density at <span class="math inline">\(\pi=0.6\)</span> with <code>dbeta()</code>. The value exceeds one. Explain why this does not contradict the rules of probability.</li>
+<li>Compute the prior probability that <span class="math inline">\(\pi\)</span> lies between 0.55 and 0.65 with <code>pbeta()</code>. Compare it with the density at 0.6 multiplied by the width of the interval, and explain why the two numbers are close.</li>
+<li>Compute the first and third quartiles of the prior with <code>qbeta()</code>, and check with <code>pbeta()</code> that half of the prior probability lies between them.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.2 (A joint distribution in a table)</strong> In a study of a memory strategy, each participant either receives training (<span class="math inline">\(X=1\)</span>) or does not (<span class="math inline">\(X=0\)</span>), and the number <span class="math inline">\(Y\)</span> of items recalled is scored as low, medium, or high. The joint distribution of <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> is</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th style="text-align: right;">low</th>
+<th style="text-align: right;">medium</th>
+<th style="text-align: right;">high</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(X=0\)</span></td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;">0.10</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(X=1\)</span></td>
+<td style="text-align: right;">0.10</td>
+<td style="text-align: right;">0.15</td>
+<td style="text-align: right;">0.25</td>
+</tr>
+</tbody>
+</table>
+<ol type="a">
+<li>Compute the marginal distributions of <span class="math inline">\(X\)</span> and of <span class="math inline">\(Y\)</span>.</li>
+<li>Compute the conditional distribution of <span class="math inline">\(Y\)</span> given <span class="math inline">\(X=1\)</span> and the conditional distribution of <span class="math inline">\(X\)</span> given a high score.</li>
+<li>Are <span class="math inline">\(X\)</span> and <span class="math inline">\(Y\)</span> independent? Give the joint distribution that two independent variables with these marginal distributions would have.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.3 (Summing over <span class="math inline">\(y\)</span> and integrating over <span class="math inline">\(\pi\)</span>)</strong> Consider <span class="math inline">\(f(y\mid\pi)=\binom{20}{y}\pi^y(1-\pi)^{20-y}\)</span> from Sara’s model.</p>
+<ol type="a">
+<li>Fix <span class="math inline">\(\pi=0.6\)</span> and add <span class="math inline">\(f(y\mid\pi)\)</span> over <span class="math inline">\(y=0,\ldots,20\)</span> with <code>dbinom()</code>. What is the total, and why?</li>
+<li>Fix <span class="math inline">\(y=16\)</span> and integrate <span class="math inline">\(f(16\mid\pi)\)</span> over <span class="math inline">\(\pi\)</span> from zero to one with <code>integrate()</code>. The result is not one. Explain why <span class="math inline">\(f(16\mid\pi)\)</span>, as a function of <span class="math inline">\(\pi\)</span>, is not a density.</li>
+<li>Use Bayes’ rule to turn <span class="math inline">\(f(16\mid\pi)\)</span> into a density of <span class="math inline">\(\pi\)</span> under Sara’s <span class="math inline">\(\text{Beta}(7,5)\)</span> prior. What do you multiply by, and what do you divide by? Check that the result integrates to one.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.4 (What a transformation does)</strong> Let <span class="math inline">\(X\sim\text{Unif}(0,1)\)</span>. For each transformation, say in words where on its range the density of <span class="math inline">\(Y\)</span> is high and where it is low, and then derive the density with the change-of-variables formula.</p>
+<ol type="a">
+<li><span class="math inline">\(Y=1+2X\)</span>.</li>
+<li><span class="math inline">\(Y=\sqrt{X}\)</span>.</li>
+<li><span class="math inline">\(Y=-\log X\)</span>. Which named distribution is this?</li>
+<li>For the variable in part c, compute <span class="math inline">\(E[Y]\)</span> and compare it with <span class="math inline">\(-\log E[X]\)</span>.</li>
+</ol>
+</div>
+</section>
+<section id="practical-exercises" class="level3" data-number="1.6.2">
+<h3 data-number="1.6.2" class="anchored" data-anchor-id="practical-exercises"><span class="header-section-number">1.6.2</span> Practical exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.5 (Looking up a distribution)</strong> The boxes in <a href="#sec-recurring-examples" class="quarto-xref"><span>Section 1.1.5</span></a> cover four distributions. For most other distributions, the English Wikipedia article is a quick reference. The summary box at the top right of an article lists the parameters, the support, the pdf or pmf, and the CDF of the distribution, and often also its quantile function, mean, and variance. Look up the <a href="https://en.wikipedia.org/wiki/Gamma_distribution">Gamma</a>, the <a href="https://en.wikipedia.org/wiki/Logistic_distribution">logistic</a>, and the <a href="https://en.wikipedia.org/wiki/Laplace_distribution">Laplace</a> distribution. The Gamma and Laplace distributions return later in this book, and you have already used a function of the logistic distribution in this chapter.</p>
+<ol type="a">
+<li>For each of the three distributions, write down the parameters, the support, the pdf, the CDF, the quantile function, the mean, and the variance. If the article does not give one of these as a formula in the parameters, write down what it says instead.</li>
+<li>The article on the Gamma distribution gives two parameterizations. This book uses a shape <span class="math inline">\(s\)</span> and a rate <span class="math inline">\(r\)</span>, as listed in <a href="../appendices/B-notation.html" class="quarto-xref"><span>Appendix B</span></a>. Write the pdf in this parameterization as an R function, using <code>gamma()</code> for the Gamma function <span class="math inline">\(\Gamma(\cdot)\)</span>, and compare it with <code>dgamma(x, shape = 2, rate = 4)</code> at a few values of <span class="math inline">\(x\)</span>. What is the mean of the <span class="math inline">\(\text{Gamma}(2,4)\)</span> distribution according to the article? Check your answer with <code>integrate()</code>.</li>
+<li>Write the CDF and the quantile function of the logistic distribution with location <span class="math inline">\(0\)</span> and scale <span class="math inline">\(1\)</span>. Which function from <a href="#sec-change-of-variables" class="quarto-xref"><span>Section 1.3</span></a> is this CDF, and which transformation of a probability is the quantile function? Check your answers with <code>plogis()</code> and <code>qlogis()</code>. According to <a href="#sec-pit" class="quarto-xref"><span>Section 1.3.4</span></a>, what is the distribution of the log-odds <span class="math inline">\(\psi\)</span> when <span class="math inline">\(\pi\sim\text{Unif}(0,1)\)</span>?</li>
+<li>Base R has no functions for the Laplace distribution. Write <code>dlaplace()</code>, <code>plaplace()</code>, and <code>qlaplace()</code> from the formulas in the article. The CDF and the quantile function each have two cases, for which <code>ifelse()</code> is convenient. Check that your density integrates to one with <code>integrate()</code>, and that <code>plaplace(qlaplace(u))</code> returns <code>u</code> for a few values of <code>u</code>.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.6 (The log-Normal density)</strong> Let <span class="math inline">\(Z\sim\text{N}(\mu,\sigma^2)\)</span> and <span class="math inline">\(X=e^Z\)</span>. The distribution of <span class="math inline">\(X\)</span> is called log-Normal.</p>
+<ol type="a">
+<li>Derive the density of <span class="math inline">\(X\)</span> with the change-of-variables formula.</li>
+<li>Write your density as an R function and compare it with <code>dlnorm(x, meanlog = mu, sdlog = sigma)</code> for <span class="math inline">\(\mu=0\)</span>, <span class="math inline">\(\sigma=0.5\)</span>, and a few values of <span class="math inline">\(x\)</span>.</li>
+<li>Generate 10,000 draws of <span class="math inline">\(Z\)</span> with <code>rnorm()</code>, transform them, and overlay your density on a histogram of the transformed draws.</li>
+<li>Compute the median and the mean of <span class="math inline">\(X\)</span>, the median from the median of <span class="math inline">\(Z\)</span> and the mean with <code>integrate()</code>. Which of the two equals <span class="math inline">\(e^\mu\)</span>, and why?</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.7 (Odds after the data)</strong> After counting sixteen on-time trains among twenty, Sara’s posterior is <span class="math inline">\(\pi\sim\text{Beta}(23,9)\)</span>.</p>
+<ol type="a">
+<li>Write the posterior density of the odds <span class="math inline">\(\omega=\pi/(1-\pi)\)</span> as an R function and check that it integrates to one.</li>
+<li>Compute the posterior probability that the odds exceed 3 in two ways, from the CDF of <span class="math inline">\(\pi\)</span> and by integrating the density of the odds.</li>
+<li>Compute the posterior median and the posterior mean of the odds. Compare the mean with the odds at the posterior mean of <span class="math inline">\(\pi\)</span>.</li>
+<li>Write the posterior density of the log-odds and plot it. Describe how its shape differs from the shape of the posterior density of the odds.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.8 (Cumulative probabilities under the wrong distribution)</strong> The probability integral transform holds when a variable is transformed by its own CDF.</p>
+<ol type="a">
+<li>Generate 10,000 draws from the <span class="math inline">\(\text{Beta}(7,5)\)</span> distribution, transform them with <code>pbeta(x, 7, 5)</code>, and draw a histogram. Describe its shape.</li>
+<li>Transform the same draws with the CDF of a <span class="math inline">\(\text{Beta}(5,5)\)</span> distribution instead. Describe the histogram, and explain its shape by comparing the means of the two Beta distributions.</li>
+<li>Transform the draws with the CDF of a <span class="math inline">\(\text{Beta}(14,10)\)</span> distribution, which has the same mean as the <span class="math inline">\(\text{Beta}(7,5)\)</span> distribution but a smaller variance. Explain the shape of this histogram.</li>
+<li>Suppose someone hands you draws and claims that they come from a particular continuous distribution. How could you use this transformation to examine the claim?</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.9 (Two variables, two transformations)</strong> Let <span class="math inline">\(Z_1\)</span> and <span class="math inline">\(Z_2\)</span> be independent standard Normal variables.</p>
+<ol type="a">
+<li>Generate 10,000 draws of the pair and transform them into a pair <span class="math inline">\((X_1,X_2)\)</span> with correlation <span class="math inline">\(\rho=0.6\)</span>, as in the chapter. Check the standard deviations and the correlation.</li>
+<li>Keep the draws for which <span class="math inline">\(X_1\)</span> lies between 0.9 and 1.1. Compare the mean and the variance of <span class="math inline">\(X_2\)</span> among these draws with the conditional distribution derived in the chapter.</li>
+<li>Now consider the transformation <span class="math inline">\(S=Z_1+Z_2\)</span> and <span class="math inline">\(D=Z_1-Z_2\)</span>. Write down the inverse transformation and its matrix of partial derivatives, and derive the joint density of <span class="math inline">\((S,D)\)</span>. What are the distributions of <span class="math inline">\(S\)</span> and <span class="math inline">\(D\)</span>, and are they independent?</li>
+<li>Check your answer to part c with the draws of part a.</li>
+</ol>
+</div>
+</section>
+<section id="applied-exercises" class="level3" data-number="1.6.3">
+<h3 data-number="1.6.3" class="anchored" data-anchor-id="applied-exercises"><span class="header-section-number">1.6.3</span> Applied exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 1.10 (Party and ghosts)</strong> The <code>pulse_of_the_nation</code> data in the <code>bayesrules</code> package record the answers of 1,000 American adults to a number of questions. Load them with <code>data("pulse_of_the_nation", package = "bayesrules")</code>. Treat the proportions in this sample as the joint distribution of the variables for a respondent drawn at random from the 1,000.</p>
+<ol type="a">
+<li>Tabulate <code>party</code> against <code>ghosts</code>, which records whether the respondent believes in ghosts, and divide by the number of respondents to obtain the joint distribution. Compute both marginal distributions.</li>
+<li>Compute the conditional probability of believing in ghosts for each party. Then compute the conditional distribution of party among the respondents who believe in ghosts. Explain in words why these two sets of numbers answer different questions.</li>
+<li>Verify Bayes’ rule numerically for one cell of the table.</li>
+<li>The variable <code>income</code> records annual income in thousands of dollars. Draw histograms of <code>income</code> and of <code>log(income)</code>. Compare <code>median(log(income))</code> with <code>log(median(income))</code> and <code>mean(log(income))</code> with <code>log(mean(income))</code>. Which pair agrees closely, and how does this follow from the chapter?</li>
+</ol>
+</div>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list" style="display: none">
+<div id="ref-johnson2022bayes" class="csl-entry" role="listitem">
+Johnson, A. A., Ott, M. Q., &amp; Dogucu, M. (2022). <em>Bayes rules! <span>A</span>n introduction to applied <span>B</span>ayesian modeling</em>. CRC Press.
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- Version switcher: a dropdown in the sidebar header, built from versions.json
+     at the site root. Every published version of the book lives in its own
+     folder on the gh-pages branch (latest release at the root, the development
+     build under dev/, older releases under v<version>/). When the file is missing,
+     as in a local preview, no dropdown is shown. Adapted from the bgms site. -->
+<style>
+.book-version { margin: 0.4em 0 0 0; position: relative; font-size: 0.85rem; }
+.book-version > button {
+  background: none; border: 1px solid var(--bayespurple); border-radius: 4px;
+  color: var(--bayespurple); padding: 0.1em 0.6em; cursor: pointer; font: inherit;
+}
+.book-version > button::after { content: " \25BE"; }
+.book-version ul {
+  display: none; position: absolute; left: 0; z-index: 1000; min-width: 14em;
+  margin: 0.2em 0 0 0; padding: 0.3em 0; list-style: none; background: white;
+  border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.book-version.open ul { display: block; }
+.book-version li a {
+  display: flex; justify-content: space-between; gap: 1em; padding: 0.25em 0.8em;
+  color: #222; text-decoration: none;
+}
+.book-version li a:hover { background: var(--quizgray); }
+.book-version li a.active { font-weight: bold; }
+.book-version .book-version-kind { color: #777; font-size: 0.8em; }
+</style>
+<script>
+  // Move the chapter's table of contents from the bottom of the sidebar to
+  // right under the chapter's own entry, as on the Bayes Rules! site.
+  document.addEventListener("DOMContentLoaded", function () {
+    const toc = document.querySelector("#quarto-sidebar #TOC");
+    const current = document.querySelector("#quarto-sidebar .sidebar-item a.active");
+    if (toc && current) {
+      const item = current.closest(".sidebar-item");
+      if (item) item.append(toc);
+    }
+  });
+</script>
+<script>
+(function () {
+  const header = document.querySelector("#quarto-sidebar .sidebar-header");
+  if (!header) return;
+
+  // Where this build's own root is: /computational-methods-book/, .../dev/, .../v0.1/
+  const offset = document.querySelector('meta[name="quarto:offset"]');
+  let buildBase;
+  if (offset) {
+    buildBase = new URL(offset.content, window.location.href).pathname;
+  } else {
+    const lib = document.querySelector('link[href*="site_libs/"]');
+    if (!lib) return;
+    buildBase = new URL(lib.getAttribute("href").split("site_libs/")[0], window.location.href).pathname;
+  }
+  const parentOf = (path) => path.replace(/[^/]+\/$/, "");
+
+  const readJson = async (url) => {
+    try {
+      const response = await fetch(url, { cache: "no-cache" });
+      return response.ok ? await response.json() : null;
+    } catch (e) { return null; }
+  };
+  const exists = async (url) => {
+    try { return (await fetch(url, { method: "HEAD" })).ok; } catch (e) { return false; }
+  };
+
+  const label = (entry) => entry.kind === "release" ? "Version " + entry.version : "Development version";
+
+  const render = (siteRoot, entries, current) => {
+    const pagePath = window.location.pathname.slice(buildBase.length);
+    const box = document.createElement("div");
+    box.className = "book-version";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "true");
+    button.setAttribute("aria-expanded", "false");
+    button.title = "Switch to another version of the book";
+    button.textContent = label(current);
+    const menu = document.createElement("ul");
+    entries.forEach(entry => {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = entry === current ? "active" : "";
+      link.href = siteRoot + entry.dir;
+      const name = document.createElement("span");
+      name.textContent = label(entry);
+      const kind = document.createElement("span");
+      kind.className = "book-version-kind";
+      kind.textContent = entry.kind === "release" ? "release" : "in preparation";
+      link.append(name, kind);
+      // Stay on the same page when that version has it; otherwise go to its welcome page.
+      link.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const home = siteRoot + entry.dir;
+        if (!pagePath) { window.location.href = home; return; }
+        const target = home + pagePath;
+        window.location.href = (await exists(target)) ? target + window.location.hash : home;
+      });
+      li.appendChild(link);
+      menu.appendChild(li);
+    });
+    const close = () => { box.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = box.classList.toggle("open");
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (event) => { if (!box.contains(event.target)) close(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    box.append(button, menu);
+    header.appendChild(box);
+  };
+
+  (async function () {
+    // versions.json lives at the site root; a build one folder down finds it one level up.
+    let base = buildBase;
+    let index = await readJson(base + "versions.json");
+    if (!index) {
+      const up = parentOf(buildBase);
+      if (!up || up === buildBase) return;
+      base = up;
+      index = await readJson(base + "versions.json");
+    }
+    if (!index || typeof index.root !== "string" || !Array.isArray(index.versions)) return;
+    const siteRoot = index.root;
+    // Readers only see released versions; the development build (our staging
+    // area) lists itself only when you are already on it.
+    const onDevelopment = buildBase.slice(siteRoot.length) === "dev/";
+    const entries = index.versions
+      .filter(entry => typeof entry.path === "string" && entry.path.startsWith(siteRoot))
+      .filter(entry => entry.kind === "release" || onDevelopment)
+      .map(entry => ({ version: entry.version, kind: entry.kind, dir: entry.path.slice(siteRoot.length) }));
+    if (entries.length === 0) return;
+    const current = entries.find(entry => entry.dir === buildBase.slice(siteRoot.length));
+    if (!current) return;
+    render(siteRoot, entries, current);
+  })();
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/maartenmarsman\.github\.io\/computational-methods-book\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../index.html" class="pagination-link" aria-label="Welcome">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Welcome</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/02-simulation.html" class="pagination-link" aria-label="Simulation">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Stochastic Simulation for Bayesian Modeling in Psychology, Maarten Marsman and Lourens Waldorp.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/MaartenMarsman/computational-methods-book/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Published with <a href="https://quarto.org">Quarto</a>.</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

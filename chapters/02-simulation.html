@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>2&nbsp; Simulation – Stochastic Simulation for Bayesian Modeling in Psychology</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../chapters/03-bayesian-inference-recap.html" rel="next">
+<link href="../chapters/01-probability.html" rel="prev">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-85f7a32731ed2b609fa7be27e34d4366.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-0b2b94c5a528e4e5a70806ea6f8266d3.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../style/bayesrules.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+          <h1 class="quarto-secondary-nav-title"><span id="sec-simulation" class="quarto-section-identifier"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span></h1>
+        </a>     
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="../">Stochastic Simulation for Bayesian Modeling in Psychology</a> 
+        <div class="sidebar-tools-main">
+    <a href="https://github.com/MaartenMarsman/computational-methods-book" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+    <a href="../Stochastic-Simulation-for-Bayesian-Modeling.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Welcome</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Foundations</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/01-probability.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/02-simulation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/03-bayesian-inference-recap.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Bayesian Inference, Revisited</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Markov Chains</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/04-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Markov Chains</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/05-diagnosing-markov-chains.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Diagnosing Markov Chains</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Sampling Algorithms</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/06-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">The Metropolis Algorithm</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/07-adaptive-metropolis.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Adaptive Metropolis</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/08-metropolis-hastings.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">The Metropolis–Hastings Algorithm</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/09-gibbs-sampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Gibbs Sampling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../chapters/10-metropolis-within-gibbs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Metropolis-within-Gibbs</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../news.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">News</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Appendices</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/A-software-setup.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">A</span>&nbsp; <span class="chapter-title">Software Setup</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/B-notation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">B</span>&nbsp; <span class="chapter-title">Notation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/C-mcmc-diagnostics.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">C</span>&nbsp; <span class="chapter-title">Technical Notes on MCMC</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../appendices/D-conjugate-posteriors.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">D</span>&nbsp; <span class="chapter-title">Deriving Conjugate Posteriors</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#why-simulate" id="toc-why-simulate" class="nav-link active" data-scroll-target="#why-simulate"><span class="header-section-number">2.1</span> Why simulate?</a></li>
+  <li><a href="#monte-carlo-integration" id="toc-monte-carlo-integration" class="nav-link" data-scroll-target="#monte-carlo-integration"><span class="header-section-number">2.2</span> Monte Carlo integration</a></li>
+  <li><a href="#pseudo-random-numbers-in-r" id="toc-pseudo-random-numbers-in-r" class="nav-link" data-scroll-target="#pseudo-random-numbers-in-r"><span class="header-section-number">2.3</span> Pseudo-random numbers in R</a></li>
+  <li><a href="#generating-draws-from-a-distribution" id="toc-generating-draws-from-a-distribution" class="nav-link" data-scroll-target="#generating-draws-from-a-distribution"><span class="header-section-number">2.4</span> Generating draws from a distribution</a></li>
+  <li><a href="#sec-joint-draws" id="toc-sec-joint-draws" class="nav-link" data-scroll-target="#sec-joint-draws"><span class="header-section-number">2.5</span> Draws from a joint distribution</a></li>
+  <li><a href="#chapter-summary" id="toc-chapter-summary" class="nav-link" data-scroll-target="#chapter-summary"><span class="header-section-number">2.6</span> Chapter summary</a></li>
+  <li><a href="#quiz-answers" id="toc-quiz-answers" class="nav-link" data-scroll-target="#quiz-answers"><span class="header-section-number">2.7</span> Quiz answers</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">2.8</span> Exercises</a></li>
+  </ul>
+<div class="toc-actions"><ul class="collapse"><li><a href="https://github.com/MaartenMarsman/computational-methods-book/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block"><span id="sec-simulation" class="quarto-section-identifier"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Simulation</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- SOURCES: Hanada & Matsuura Ch. 2 (Monte Carlo, expectation as integral, "randomness is essential"); Bayes Rules! Ch. 2 and §3.5 (simulation); CM1 Lecture 2 (simulation of the Beta-Binomial). Split off from the former Chapter 1 (Probability and Simulation) on 27 November 2026. Added then: "Why simulate?", the coverage check of the Monte Carlo interval, "Draws from a joint distribution" (composition, marginals, conditionals), and "Importance sampling" (Robert & Casella 2004, Ch. 3; Kong, Liu & Wong 1994 for the effective sample size of weights). -->
+<p>Suppose you run a stop-signal task. A participant sees a shape and presses one of two keys as quickly as possible. On some trials, a stop signal follows shortly after the shape, telling the participant to withhold the response. One account of this task treats it as a race between a <em>go</em> process and a <em>stop</em> process <span class="citation" data-cites="logan1984">(<a href="../references.html#ref-logan1984" role="doc-biblioref">Logan &amp; Cowan, 1984</a>)</span>. The go process starts when the shape appears, and the stop process starts at the stop signal. The participant stops successfully if the stop process finishes first.</p>
+<p>If you specify distributions for the durations of these processes, how can you calculate the probability of stopping? One approach is to simulate many races and calculate the proportion in which the stop process wins. This proportion is a <strong>Monte Carlo estimate</strong>. It lets us study a model’s predictions even when calculating them directly is difficult.</p>
+<p>In this chapter, we develop this approach. We first explain why simulation works, how accurately it approximates expectations, and where a computer’s random numbers come from. We then show how to generate draws from different distributions and how joint draws can be used to study marginal and conditional distributions. Throughout, we use the distributions, expectations, and transformations introduced in <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>. For further background on simulation and Bayesian inference, see <em>Bayes Rules!</em> <span class="citation" data-cites="johnson2022bayes">(<a href="../references.html#ref-johnson2022bayes" role="doc-biblioref">Johnson et al., 2022, Chapters 2, 3</a> and 8)</span>.</p>
+<p>As in <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, every chunk that generates random numbers starts with <code>set.seed(1953)</code>, so that you can run any chunk on its own and obtain the numbers printed in the book. In this chapter, we use the tidyverse:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We use <span class="math inline">\(N\)</span> for the number of Monte Carlo draws and <span class="math inline">\(n\)</span> for the number of observed data points. This distinction matters because increasing <span class="math inline">\(N\)</span> makes a computation more precise, whereas increasing <span class="math inline">\(n\)</span> adds information about the phenomenon being studied.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Goals</p>
+</div>
+<ul>
+<li>Explain the two uses of simulation: learning what a model implies and learning how a procedure behaves when the answer is known.</li>
+<li>Write a quantity of interest as an expectation <span class="math inline">\(E[g(X)]\)</span>, approximate it with Monte Carlo integration, and explain why the Law of Large Numbers makes this work.</li>
+<li>Compute the Monte Carlo standard error of an estimate and explain why it decreases at rate <span class="math inline">\(1/\sqrt{N}\)</span>.</li>
+<li>Describe how a computer generates pseudo-random numbers, and use a seed to make a simulation reproducible.</li>
+<li>Generate draws using inverse-transform sampling, transformations of one or several draws, and rejection sampling.</li>
+<li>Draw pairs from a joint distribution with composition sampling, and obtain draws from marginal and conditional distributions, including a posterior distribution, from these pairs.</li>
+</ul>
+</div>
+<section id="why-simulate" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="why-simulate"><span class="header-section-number">2.1</span> Why simulate?</h2>
+<p>A probability model is a set of assumptions, and it is often difficult to see what these assumptions imply together. Let’s return to the race between the go process and the stop process, and to an experiment analyzed with this model. <span class="citation" data-cites="bissett2011balancing">Bissett &amp; Logan (<a href="../references.html#ref-bissett2011balancing" role="doc-biblioref">2011</a>)</span> ran a stop-signal task with 24 participants. On each trial, a shape appeared, and the participant pressed one key for some shapes (for example, a triangle or a circle) and another key for the others (a square or a diamond). In one session of the experiment, a stop signal followed the shape on 480 of the 1,200 trials. The delay between the shape and the stop signal changed from trial to trial. It was lengthened by 50 ms after a successful stop and shortened by 50 ms after a failed one.</p>
+<p>Matzke and colleagues analyzed these data with the race model <span class="citation" data-cites="matzke2013bayesian matzke2013beests">(<a href="../references.html#ref-matzke2013bayesian" role="doc-biblioref">Matzke, Dolan, et al., 2013</a>; <a href="../references.html#ref-matzke2013beests" role="doc-biblioref">Matzke, Love, et al., 2013</a>)</span>. They assumed that the go duration and the stop duration are independent and that each follows an <em>ex-Gaussian</em> distribution. An ex-Gaussian variable is the sum of a Normal variable with mean <span class="math inline">\(\mu\)</span> and standard deviation <span class="math inline">\(\sigma\)</span> and an independent Exponential variable with mean <span class="math inline">\(\tau\)</span>. For the first participant in this session, <span class="citation" data-cites="matzke2013beests">Matzke, Love, et al. (<a href="../references.html#ref-matzke2013beests" role="doc-biblioref">2013</a>)</span> estimated <span class="math inline">\(\mu=442\)</span>, <span class="math inline">\(\sigma=70\)</span>, and <span class="math inline">\(\tau=58\)</span> ms for the go duration, and <span class="math inline">\(\mu=179\)</span>, <span class="math inline">\(\sigma=49\)</span>, and <span class="math inline">\(\tau=32\)</span> ms for the stop duration. These values are the posterior means in their output, rounded to whole milliseconds. We use them as the model of this participant.</p>
+<section id="the-density-of-the-go-duration" class="level3" data-number="2.1.1">
+<h3 data-number="2.1.1" class="anchored" data-anchor-id="the-density-of-the-go-duration"><span class="header-section-number">2.1.1</span> The density of the go duration</h3>
+<p>How are the go durations of this participant distributed under the model? The definition of an ex-Gaussian variable gives us its two parts, but not its density. At the end of <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, we saw that to obtain the density of a sum, we must integrate the joint density over all pairs of values that have the same sum. Let <span class="math inline">\(X_{\text{go}}=X_1+X_2\)</span> be the go duration, where <span class="math inline">\(X_1\)</span> is its Normal part and <span class="math inline">\(X_2\)</span> is its Exponential part. The pairs with sum <span class="math inline">\(x\)</span> are <span class="math inline">\(x_1=x-y\)</span> and <span class="math inline">\(x_2=y\)</span>, for <span class="math inline">\(y&gt;0\)</span>. Because the two parts are independent, their joint density is the product of the Normal density and the Exponential density. The density of the go duration is therefore <span class="math display">\[
+f_{\text{go}}(x)=\int_0^\infty \frac{1}{\sigma\sqrt{2\pi}}\exp\!\left\{-\frac{(x-y-\mu)^2}{2\sigma^2}\right\}\,\frac{1}{\tau}\exp\!\left\{-\frac{y}{\tau}\right\}dy.
+\]</span> This integral has no solution in terms of elementary functions such as powers, exponentials, and logarithms. With some algebra, we can rewrite it as <span class="math display">\[
+f_{\text{go}}(x)=\frac{1}{\tau}\exp\!\left\{\frac{\mu}{\tau}+\frac{\sigma^2}{2\tau^2}-\frac{x}{\tau}\right\}\,\Phi\!\left(\frac{x-\mu}{\sigma}-\frac{\sigma}{\tau}\right),
+\]</span> where <span class="math inline">\(\Phi\)</span> is the CDF of the standard Normal distribution. The integral has not disappeared, however. In <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, we noted that the Normal CDF is defined by an integral that has no simpler expression, <span class="math display">\[
+\Phi(z)=\int_{-\infty}^{z}\frac{1}{\sqrt{2\pi}}\exp\!\left\{-\frac{u^2}{2}\right\}du.
+\]</span> Many texts write the ex-Gaussian density with the complementary error function instead, which is the same integral in a different notation, <span class="math inline">\(\Phi(z)=\tfrac{1}{2}\,\text{erfc}(-z/\sqrt{2})\)</span>.</p>
+<p>To evaluate the density at a single value of <span class="math inline">\(x\)</span>, a computer therefore has to evaluate an integral numerically. For the first expression, we can ask R to do this with <code>integrate()</code>. For example, at <span class="math inline">\(x=500\)</span> ms:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>integrand <span class="ot">&lt;-</span> <span class="cf">function</span>(y, x) <span class="fu">dnorm</span>(x <span class="sc">-</span> y, <span class="at">mean =</span> <span class="dv">442</span>, <span class="at">sd =</span> <span class="dv">70</span>) <span class="sc">*</span> <span class="fu">dexp</span>(y, <span class="at">rate =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">58</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">integrate</span>(integrand, <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="cn">Inf</span>, <span class="at">x =</span> <span class="dv">500</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.004639556 with absolute error &lt; 2.7e-05</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>In R, an Exponential distribution with mean 58 requires <code>rate = 1 / 58</code>, because the mean is the reciprocal of the rate. For the second expression, R evaluates <span class="math inline">\(\Phi\)</span> with <code>pnorm()</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>d_exgauss <span class="ot">&lt;-</span> <span class="cf">function</span>(x, mu, sigma, tau) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">exp</span>(mu <span class="sc">/</span> tau <span class="sc">+</span> sigma<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> tau<span class="sc">^</span><span class="dv">2</span>) <span class="sc">-</span> x <span class="sc">/</span> tau) <span class="sc">*</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">pnorm</span>((x <span class="sc">-</span> mu) <span class="sc">/</span> sigma <span class="sc">-</span> sigma <span class="sc">/</span> tau) <span class="sc">/</span> tau</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">d_exgauss</span>(<span class="dv">500</span>, <span class="at">mu =</span> <span class="dv">442</span>, <span class="at">sigma =</span> <span class="dv">70</span>, <span class="at">tau =</span> <span class="dv">58</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.004632865</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The two calculations agree up to the error bound that <code>integrate()</code> reports. From here on, we use <code>d_exgauss()</code>, which evaluates the density directly without requiring a new call to <code>integrate()</code> for each value of <span class="math inline">\(x\)</span>.</p>
+<p>So far, we have only the density of one duration. The probability of stopping requires more. Consider the trials on which the stop signal came 300 ms after the shape. Both finishing times must be measured from the same starting point, the moment at which the shape appears. The stop process therefore finishes at 300 ms plus the stop duration <span class="math inline">\(X_{\text{stop}}\)</span>, and it wins the race if this finishing time is smaller than the go duration. The probability of stopping is <span class="math display">\[
+P(300+X_{\text{stop}}&lt;X_{\text{go}})=\int_{-\infty}^{\infty}f_{\text{stop}}(s)\int_{300+s}^{\infty}f_{\text{go}}(g)\,dg\,ds,
+\]</span> where <span class="math inline">\(f_{\text{stop}}\)</span> is the density of the stop duration. This is a double integral of two ex-Gaussian densities, each of which contains <span class="math inline">\(\Phi\)</span>.</p>
+</section>
+<section id="simulating-the-race" class="level3" data-number="2.1.2">
+<h3 data-number="2.1.2" class="anchored" data-anchor-id="simulating-the-race"><span class="header-section-number">2.1.2</span> Simulating the race</h3>
+<p>With simulation, we need none of these integrals. An ex-Gaussian variable is defined as the sum of two variables that R can draw, so we draw both and add them:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>N_races <span class="ot">&lt;-</span> <span class="dv">100000</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>go_duration   <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(N_races, <span class="at">mean =</span> <span class="dv">442</span>, <span class="at">sd =</span> <span class="dv">70</span>) <span class="sc">+</span> <span class="fu">rexp</span>(N_races, <span class="at">rate =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">58</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>stop_duration <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(N_races, <span class="at">mean =</span> <span class="dv">179</span>, <span class="at">sd =</span> <span class="dv">49</span>) <span class="sc">+</span> <span class="fu">rexp</span>(N_races, <span class="at">rate =</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">32</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-exgauss" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-exgauss-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-exgauss-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-exgauss-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.1: Simulated durations and their densities. Histograms of the 100,000 simulated go durations (left) and stop durations (right), each the sum of a Normal and an Exponential draw, with the ex-Gaussian densities overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-exgauss" class="quarto-xref">Figure&nbsp;<span>2.1</span></a> shows the draws together with the two ex-Gaussian densities, which we computed with <code>d_exgauss()</code>. The histograms follow the densities. We needed the densities only to draw the curves. The draws themselves required only <code>rnorm()</code> and <code>rexp()</code>.</p>
+<p>For the race, we add the delay of 300 ms to each stop duration and compare the two finishing times:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>stop_wins <span class="ot">&lt;-</span> <span class="dv">300</span> <span class="sc">+</span> stop_duration <span class="sc">&lt;</span> go_duration</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(stop_wins)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.44557</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The stop process wins about 45% of the simulated races. This proportion is a Monte Carlo estimate of the double integral above. We can use the same races to answer other questions about the model. For example, on trials in which stopping fails, the participant responds. These responses come from the races that the go process won. How fast are they?</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">all_go =</span> <span class="fu">mean</span>(go_duration), <span class="at">failed_stop =</span> <span class="fu">mean</span>(go_duration[<span class="sc">!</span>stop_wins]))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      all_go failed_stop </span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    499.8576    446.1025</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Under these assumptions, responses on failed stop trials are about 54 ms faster on average than go responses in general. This is a well-known prediction of the race model that can be compared with data <span class="citation" data-cites="logan1984">(<a href="../references.html#ref-logan1984" role="doc-biblioref">Logan &amp; Cowan, 1984</a>)</span>. We did not derive this prediction mathematically. Instead, we generated the behavior of the model and inspected it.</p>
+</section>
+<section id="the-two-uses-of-simulation" class="level3" data-number="2.1.3">
+<h3 data-number="2.1.3" class="anchored" data-anchor-id="the-two-uses-of-simulation"><span class="header-section-number">2.1.3</span> The two uses of simulation</h3>
+<p>The race illustrates the first use of simulation in this book: learning what a model implies. The model can be a psychological theory, as in this example, or a statistical model whose posterior distribution we want to summarize, as in the chapters that follow.</p>
+<p>The second use of simulation is learning how a procedure behaves. If we generate data from a model for which we know the answer, we can apply an estimator, an interval, or a sampling algorithm to these data and examine how close it comes to that answer. We can also repeat the experiment many times to study how the procedure behaves across datasets. For this reason, we first run every algorithm in this book on a problem with a known answer. The first procedure we examine in this way is simulation itself.</p>
+<p>Both uses raise two questions. Why does a proportion of simulated races approximate a probability, and how accurate is this approximation? And how do we generate draws from the distributions that a model specifies? We begin with the first question.</p>
+</section>
+</section>
+<section id="monte-carlo-integration" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="monte-carlo-integration"><span class="header-section-number">2.2</span> Monte Carlo integration</h2>
+<p>In <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, we expressed the summaries of a distribution as expectations. For a continuous variable <span class="math inline">\(X\)</span> with density <span class="math inline">\(f\)</span>, the expectation of a function <span class="math inline">\(g\)</span> is the integral <span class="math display">\[
+E[g(X)]=\int g(x)\,f(x)\,dx,
+\]</span> and for a discrete variable, the integral is a sum over the values of <span class="math inline">\(X\)</span>. Choosing <span class="math inline">\(g(x)=x\)</span> gives the mean, and choosing an indicator gives a probability. The probability of stopping is an example. It is the expectation of the indicator that the stop process wins, which we wrote as a double integral in the previous section.</p>
+<p>In <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, we computed such integrals with <code>integrate()</code>, which performs numerical integration. This becomes difficult when many variables are involved. For example, a grid with 100 evaluation points for each of ten variables contains <span class="math inline">\(100^{10}=10^{20}\)</span> combinations, which is too many to evaluate. Monte Carlo integration takes another approach. It replaces the integral with an average over draws from <span class="math inline">\(f\)</span>.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Monte Carlo integration</p>
+</div>
+<p>Let <span class="math inline">\(X\)</span> have density <span class="math inline">\(f\)</span>, and let <span class="math inline">\(g\)</span> be a function whose expectation we want to compute, <span class="math display">\[
+E[g(X)]=\int g(x)\,f(x)\,dx.
+\]</span> For a discrete variable, the integral is a sum over the values of <span class="math inline">\(X\)</span>. Monte Carlo integration approximates this expectation in two steps.</p>
+<ol type="1">
+<li>Draw <span class="math inline">\(X^{(1)}, \ldots, X^{(N)}\)</span> independently from <span class="math inline">\(f\)</span>.</li>
+<li>Compute the average <span class="math inline">\(\bar{g} = \frac{1}{N} \sum_{i=1}^{N} g(X^{(i)})\)</span>.</li>
+</ol>
+<p>The average <span class="math inline">\(\bar{g}\)</span> is the Monte Carlo estimate of <span class="math inline">\(E[g(X)]\)</span>.</p>
+</div>
+<p>In the integral, each value <span class="math inline">\(g(x)\)</span> is weighted by the density <span class="math inline">\(f(x)\)</span>. In the Monte Carlo average, every draw has the same weight <span class="math inline">\(1/N\)</span>. The weighting by <span class="math inline">\(f\)</span> is already in the draws. Draws fall more often near values with a higher density, so these values contribute more often to the average.</p>
+<p>We computed such an average for the race. There, <span class="math inline">\(X\)</span> is the pair of durations, <span class="math inline">\(f\)</span> is their joint density, and <span class="math inline">\(g\)</span> is the indicator that the stop process wins, <span class="math inline">\(g(x_{\text{go}},x_{\text{stop}})=\mathbb{1}\{300+x_{\text{stop}}&lt;x_{\text{go}}\}\)</span>. In step 1, we drew 100,000 pairs of durations, and in step 2, <code>mean(stop_wins)</code> averaged the indicator over these pairs.</p>
+<p>To see how well this works, we apply it to an integral whose value we know. We estimate the mathematical constant <span class="math inline">\(\pi\approx3.14159\)</span> using points drawn in a square <span class="citation" data-cites="hanada2022mcmc">(<a href="../references.html#ref-hanada2022mcmc" role="doc-biblioref">Hanada &amp; Matsuura, 2022, Section 2.2</a>)</span>. In this example, <span class="math inline">\(\pi\)</span> denotes the circle constant and not Sara’s on-time probability.</p>
+<p>A circle of radius <span class="math inline">\(r\)</span> has area <span class="math inline">\(\pi r^2\)</span>, so a quarter of a circle of radius one has area <span class="math inline">\(\pi/4\)</span>. We place this quarter circle in the unit square, whose horizontal and vertical coordinates both range from zero to one. The square has area one. If we draw points uniformly across the square, the probability that a point falls in the quarter circle is therefore equal to its fraction of the square’s area, <span class="math inline">\((\pi/4)/1=\pi/4\)</span>.</p>
+<p>By Pythagoras’ theorem, the distance from the origin to <span class="math inline">\((x,y)\)</span> is <span class="math inline">\(\sqrt{x^2+y^2}\)</span>. Thus, a point lies inside the quarter circle when <span class="math inline">\(x^2+y^2\le1\)</span>, as illustrated in the left panel of <a href="#fig-mc-pi" class="quarto-xref">Figure&nbsp;<span>2.2</span></a>. The area of the quarter circle is therefore the integral of the indicator <span class="math inline">\(\mathbb{1}\{x^2+y^2\le1\}\)</span> over the unit square. A point <span class="math inline">\((X,Y)\)</span> drawn uniformly from the unit square has density <span class="math inline">\(f(x,y)=1\)</span> on the square, so this integral is an expectation, <span class="math display">\[
+\frac{\pi}{4}=\int_0^1\!\!\int_0^1 \mathbb{1}\{x^2+y^2\le1\}\,dx\,dy = E\!\left[\mathbb{1}\{X^2+Y^2\le1\}\right].
+\]</span> We can now follow the two steps of Monte Carlo integration. In step 1, we draw the horizontal coordinate of each point with <code>runif()</code> and its vertical coordinate independently with another call. Entry <code>i</code> of <code>x</code> and entry <code>i</code> of <code>y</code> together form point <code>i</code>.</p>
+<p>In step 2, the expression <code>x^2 + y^2 &lt;= 1</code> evaluates the indicator for every point and returns <code>TRUE</code> or <code>FALSE</code>. When we average these values, R treats them as one and zero. The resulting proportion estimates <span class="math inline">\(\pi/4\)</span>, so multiplying it by four gives an estimate of <span class="math inline">\(\pi\)</span>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>N <span class="ot">&lt;-</span> <span class="dv">10000</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">runif</span>(N)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">runif</span>(N)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>inside <span class="ot">&lt;-</span> x<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> y<span class="sc">^</span><span class="dv">2</span> <span class="sc">&lt;=</span> <span class="dv">1</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="dv">4</span> <span class="sc">*</span> <span class="fu">mean</span>(inside)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 3.1428</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-mc-pi" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mc-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-mc-pi-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mc-pi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.2: Estimating <span class="math inline">\(\pi\)</span> by throwing darts. Left: a point <span class="math inline">\((x,y)\)</span> is inside the shaded quarter circle when <span class="math inline">\(x^2+y^2\le 1\)</span>, and the example point <span class="math inline">\((0.6,0.5)\)</span> satisfies <span class="math inline">\(0.6^2+0.5^2=0.61&lt;1\)</span>. Middle: the first 2,000 darts, with those inside the quarter circle in purple. Right: four times the running proportion of darts inside, as the number of darts grows. The estimate wanders at first and settles down toward <span class="math inline">\(\pi\)</span> (dashed line).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Why does the estimate approach <span class="math inline">\(\pi\)</span> as the number of darts grows? Let <span class="math inline">\(I_i\)</span> denote the indicator that dart <span class="math inline">\(i\)</span> lands inside the quarter circle. The indicators are independent draws of a variable with expectation <span class="math inline">\(\pi/4\)</span>, and the Law of Large Numbers describes what happens to their average.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Law of Large Numbers</p>
+</div>
+<p>Let <span class="math inline">\(X^{(1)}, \ldots, X^{(N)}\)</span> be independent draws from <span class="math inline">\(f\)</span>, and let <span class="math inline">\(\bar{g} = \frac{1}{N} \sum_{i=1}^{N} g(X^{(i)})\)</span> be the average of <span class="math inline">\(g\)</span> over these draws. If <span class="math inline">\(E[|g(X)|]&lt;\infty\)</span>, then <span class="math display">\[
+\bar{g} \to E[g(X)] \quad\text{as } N \to \infty.
+\]</span></p>
+</div>
+<p>The condition <span class="math inline">\(E[|g(X)|]&lt;\infty\)</span> holds for the darts because an indicator is bounded between zero and one. Thus, <span class="math inline">\(\frac{1}{N}\sum_i I_i \to \pi/4\)</span>, and our estimate <span class="math inline">\(4 \bar{I} \to \pi\)</span>. The right panel of <a href="#fig-mc-pi" class="quarto-xref">Figure&nbsp;<span>2.2</span></a> illustrates this convergence. The same holds for every Monte Carlo estimate whenever <span class="math inline">\(E[|g(X)|]\)</span> is finite.</p>
+<section id="how-accurate-is-it" class="level3" data-number="2.2.1">
+<h3 data-number="2.2.1" class="anchored" data-anchor-id="how-accurate-is-it"><span class="header-section-number">2.2.1</span> How accurate is it?</h3>
+<p>The right panel of <a href="#fig-mc-pi" class="quarto-xref">Figure&nbsp;<span>2.2</span></a> shows the estimate settling down, but with 10,000 darts it is still not exact. Our run gives <span class="math inline">\(3.143\)</span>, whereas <span class="math inline">\(\pi \approx 3.1416\)</span>. How far off should we expect the estimate to be? A Monte Carlo estimate is a random variable because another set of draws gives another value. In <a href="01-probability.html#sec-sums-averages" class="quarto-xref"><span>Section 1.2.5</span></a>, we derived that the average of <span class="math inline">\(N\)</span> independent variables with variance <span class="math inline">\(\sigma^2\)</span> has standard deviation <span class="math inline">\(\sigma/\sqrt{N}\)</span>. A Monte Carlo estimate is such an average, of the values <span class="math inline">\(g(X^{(1)}),\ldots,g(X^{(N)})\)</span>.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>The Monte Carlo standard error</p>
+</div>
+<p>If <span class="math inline">\(g(X)\)</span> has a finite variance, the standard deviation of the Monte Carlo estimate <span class="math inline">\(\bar{g}\)</span> is <span class="math display">\[
+\text{SE}(\bar{g}) = \frac{\text{sd}(g(X))}{\sqrt{N}}.
+\]</span> This is the <strong>Monte Carlo standard error</strong>. We estimate it from the draws by replacing <span class="math inline">\(\text{sd}(g(X))\)</span> with the standard deviation of the values <span class="math inline">\(g(X^{(i)})\)</span>: <span class="math display">\[
+\text{SE}(\bar{g}) \approx \frac{1}{\sqrt{N}} \sqrt{\frac{1}{N-1}\sum_{i=1}^{N} \left(g(X^{(i)}) - \bar{g}\right)^2}.
+\]</span> For large <span class="math inline">\(N\)</span>, the <strong>Central Limit Theorem</strong> states that <span class="math inline">\(\bar{g}\)</span> is approximately Normal with mean <span class="math inline">\(E[g(X)]\)</span> and standard deviation <span class="math inline">\(\text{SE}(\bar{g})\)</span>, so that <span class="math inline">\(\bar{g} \pm 2\,\text{SE}(\bar{g})\)</span> is an approximate 95% confidence interval for <span class="math inline">\(E[g(X)]\)</span>. This requires a finite, nonzero variance. It is an approximation for large <span class="math inline">\(N\)</span> and need not hold for a small simulation.</p>
+</div>
+<p>For the darts, the function that we average is <span class="math inline">\(g(X, Y) = 4 \cdot \mathbb{1}\{X^2 + Y^2 \le 1\}\)</span>, whose expectation is <span class="math inline">\(\pi\)</span>. We compute the estimate and its standard error from the same draws:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="dv">4</span> <span class="sc">*</span> inside</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>estimate <span class="ot">&lt;-</span> <span class="fu">mean</span>(g)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>mc_se <span class="ot">&lt;-</span> <span class="fu">sd</span>(g) <span class="sc">/</span> <span class="fu">sqrt</span>(N)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">estimate =</span> estimate, <span class="at">se =</span> mc_se)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   estimate         se </span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3.14280000 0.01641425</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Our estimate of <span class="math inline">\(\pi\)</span> is <span class="math inline">\(3.143\)</span>, with estimated standard error <span class="math inline">\(0.016\)</span>. Its approximate 95% Monte Carlo confidence interval is <span class="math display">\[
+[3.110,\; 3.176].
+\]</span> If we repeated the entire simulation many times and constructed a confidence interval from each simulation, approximately 95% of these intervals would contain the true value of <span class="math inline">\(\pi\)</span>. This interval describes the uncertainty that results from using a finite number of simulated points. It does not describe uncertainty about a model parameter, such as Sara’s on-time probability.</p>
+<p>The standard error decreases at rate <span class="math inline">\(1/\sqrt{N}\)</span>. For example, increasing the number of darts from 10,000 to 40,000 halves the standard error, and increasing it to 1,000,000 reduces it by a factor of ten. However, the standard error describes the typical size of the simulation error. An individual estimate does not necessarily move closer to the truth every time we add more draws.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>If you quadruple the number of darts, by what factor does the Monte Carlo standard error shrink? Using <span class="math inline">\(\text{SE}=\sqrt{\pi(4-\pi)/N}\)</span>, how many darts are needed for an approximate 95% confidence interval with half-width 0.001? You may use <span class="math inline">\(\pi\approx3.14159\)</span> for this planning calculation.</p>
+</div>
+<p>Let’s check the <span class="math inline">\(1/\sqrt{N}\)</span> rule by repeating the experiment 200 times for three sample sizes and comparing the spread of the estimates:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>estimate_pi <span class="ot">&lt;-</span> <span class="cf">function</span>(N) <span class="dv">4</span> <span class="sc">*</span> <span class="fu">mean</span>(<span class="fu">runif</span>(N)<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="fu">runif</span>(N)<span class="sc">^</span><span class="dv">2</span> <span class="sc">&lt;=</span> <span class="dv">1</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>repeats <span class="ot">&lt;-</span> <span class="fu">expand_grid</span>(<span class="at">N =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">1000</span>, <span class="dv">10000</span>), <span class="at">rep =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">200</span>) <span class="sc">|&gt;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">estimate =</span> <span class="fu">map_dbl</span>(N, estimate_pi))</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>repeats <span class="sc">|&gt;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(N) <span class="sc">|&gt;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">observed_sd =</span> <span class="fu">sd</span>(estimate)) <span class="sc">|&gt;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">theoretical_se =</span> <span class="fu">sqrt</span>(pi <span class="sc">*</span> (<span class="dv">4</span> <span class="sc">-</span> pi) <span class="sc">/</span> N))</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 3</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       N observed_sd theoretical_se</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;       &lt;dbl&gt;          &lt;dbl&gt;</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1   100      0.162          0.164 </span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2  1000      0.0519         0.0519</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 10000      0.0169         0.0164</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-mc-error" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mc-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-mc-error-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mc-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.3: Two hundred independent estimates of <span class="math inline">\(\pi\)</span> for each of three numbers of darts. The spread shrinks by a factor of about <span class="math inline">\(\sqrt{10}\)</span> each time the number of darts grows tenfold.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><a href="#fig-mc-error" class="quarto-xref">Figure&nbsp;<span>2.3</span></a> shows the 200 estimates for each number of darts. Their observed standard deviations closely match the theoretical standard error <span class="math inline">\(\sqrt{\pi(4 - \pi)/N}\)</span>, which follows from the variance of the indicator, <span class="math inline">\(\text{Var}(4 I) = 16 \cdot \tfrac{\pi}{4}(1 - \tfrac{\pi}{4}) = \pi(4 - \pi)\)</span>. Each row uses ten times as many darts as the row above it and has a standard error about <span class="math inline">\(\sqrt{10} \approx 3.2\)</span> times smaller.</p>
+<p>This experiment is our first use of simulation to study a procedure. Because we know the true value of <span class="math inline">\(\pi\)</span>, we can also check our earlier claim about the confidence interval. For each of the 600 runs, we compute the standard error from that run’s own estimate, using the variance formula above with the estimate in place of <span class="math inline">\(\pi\)</span>. We then record whether the resulting interval contains <span class="math inline">\(\pi\)</span>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>repeats <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">se =</span> <span class="fu">sqrt</span>(estimate <span class="sc">*</span> (<span class="dv">4</span> <span class="sc">-</span> estimate) <span class="sc">/</span> N),</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>         <span class="at">covers =</span> <span class="fu">abs</span>(estimate <span class="sc">-</span> pi) <span class="sc">&lt;=</span> <span class="dv">2</span> <span class="sc">*</span> se) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(N) <span class="sc">|&gt;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(<span class="at">coverage =</span> <span class="fu">mean</span>(covers))</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 2</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       N coverage</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1   100    0.935</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2  1000    0.96 </span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3 10000    0.935</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>For all three numbers of darts, close to 95% of the intervals contain <span class="math inline">\(\pi\)</span>. With 200 runs per row, the coverage is itself a Monte Carlo estimate, with a standard error of about 1.5 percentage points. The differences between the rows are therefore within simulation error.</p>
+</section>
+<section id="returning-to-the-stop-signal-race" class="level3" data-number="2.2.2">
+<h3 data-number="2.2.2" class="anchored" data-anchor-id="returning-to-the-stop-signal-race"><span class="header-section-number">2.2.2</span> Returning to the stop-signal race</h3>
+<p>We can now return to the stop-signal races from the start of this chapter and quantify the accuracy of our estimate. The proportion of races that the stop process wins is an average of indicators, so we can compute its Monte Carlo standard error:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>p_stop <span class="ot">&lt;-</span> <span class="fu">mean</span>(stop_wins)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">estimate =</span> p_stop, <span class="at">se =</span> <span class="fu">sd</span>(stop_wins) <span class="sc">/</span> <span class="fu">sqrt</span>(N_races))</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   estimate         se </span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.44557000 0.00157175</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Under our assumptions, the probability of stopping is approximately 44.6%, with a Monte Carlo standard error of 0.16 percentage points. We drew from the joint density of the two finishing times, which is easy because each finishing time is a sum of variables that R can draw, and we averaged the indicator that the stop process won. We could use the same draws to estimate the mean finishing time of the winning process, the probability that a go response takes longer than 800 ms, or any other expectation. For each quantity, we first specify the function to average and check that its expectation exists. The standard error describes the simulation error under the chosen model. It does not tell us whether the model is appropriate.</p>
+</section>
+</section>
+<section id="pseudo-random-numbers-in-r" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="pseudo-random-numbers-in-r"><span class="header-section-number">2.3</span> Pseudo-random numbers in R</h2>
+<p>Monte Carlo integration relies on random draws, but how does a computer generate them? Computers use <strong>pseudo-random-number generators</strong>, which produce deterministic sequences designed to behave like random draws. A classic example is the linear congruential generator <span class="citation" data-cites="lehmer1951mathematical">(<a href="../references.html#ref-lehmer1951mathematical" role="doc-biblioref">Lehmer, 1951</a>)</span>, which starts from a seed <span class="math inline">\(x_0\)</span> and repeatedly computes <span class="math display">\[
+x_{t+1} = (a\, x_t + b) \bmod M,
+\]</span> so that each number is an arithmetic function of the previous one <span class="citation" data-cites="hanada2022mcmc">(see <a href="../references.html#ref-hanada2022mcmc" role="doc-biblioref">Hanada &amp; Matsuura, 2022, Section 2.1.3</a>)</span>. Lehmer’s generator had <span class="math inline">\(b=0\)</span>. Generators with a nonzero constant <span class="math inline">\(b\)</span> were studied by <span class="citation" data-cites="thomson1958modified">Thomson (<a href="../references.html#ref-thomson1958modified" role="doc-biblioref">1958</a>)</span> and, independently, by <span class="citation" data-cites="rotenberg1960new">Rotenberg (<a href="../references.html#ref-rotenberg1960new" role="doc-biblioref">1960</a>)</span>. The operation “modulo <span class="math inline">\(M\)</span>” returns the remainder after division by <span class="math inline">\(M\)</span>, which is written as <code>%%</code> in R. For example, <span class="math inline">\((5\times7+3)\bmod16=6\)</span>. The following toy version has only 16 possible states. It illustrates how such a generator works but is not suitable for statistical work:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>lcg <span class="ot">&lt;-</span> <span class="cf">function</span>(N, seed, <span class="at">a =</span> <span class="dv">5</span>, <span class="at">b =</span> <span class="dv">3</span>, <span class="at">M =</span> <span class="dv">16</span>) {</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">numeric</span>(N)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  x[<span class="dv">1</span>] <span class="ot">&lt;-</span> seed</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (N <span class="sc">&gt;</span> <span class="dv">1</span>) <span class="cf">for</span> (t <span class="cf">in</span> <span class="dv">2</span><span class="sc">:</span>N) x[t] <span class="ot">&lt;-</span> (a <span class="sc">*</span> x[t <span class="sc">-</span> <span class="dv">1</span>] <span class="sc">+</span> b) <span class="sc">%%</span> M</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  x <span class="sc">/</span> M</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="fu">lcg</span>(<span class="dv">20</span>, <span class="at">seed =</span> <span class="dv">7</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;  [1] 0.4375 0.3750 0.0625 0.5000 0.6875 0.6250 0.3125 0.7500 0.9375 0.8750</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [11] 0.5625 0.0000 0.1875 0.1250 0.8125 0.2500 0.4375 0.3750 0.0625 0.5000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The same seed always gives the same sequence. With <span class="math inline">\(M=16\)</span>, there are only 16 possible states, so a state must eventually repeat. In this example, the sequence repeats after 16 values. Practical generators use much larger state spaces and more sophisticated recurrences. R’s default generator, the Mersenne Twister <span class="citation" data-cites="matsumoto1998mersenne">(<a href="../references.html#ref-matsumoto1998mersenne" role="doc-biblioref">Matsumoto &amp; Nishimura, 1998</a>)</span>, has a period of <span class="math inline">\(2^{19937} - 1\)</span>, so the short repeating pattern of our toy example does not occur in practice.</p>
+<p>In R, <code>runif(N)</code> generates <span class="math inline">\(N\)</span> pseudo-random numbers that behave like independent draws from a uniform distribution on <span class="math inline">\((0,1)\)</span>. The function follows the naming system introduced in <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>. The prefix <code>r</code> generates draws, and R provides such functions for many distribution families, including <code>rnorm()</code> and <code>rexp()</code>, which we used for the race.</p>
+<p>The function <code>set.seed()</code> fixes the starting point of the sequence, making a simulation reproducible:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">runif</span>(<span class="dv">3</span>)</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.6986735 0.5565305 0.1401400</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="fu">runif</span>(<span class="dv">3</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.6986735 0.5565305 0.1401400</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Resetting the seed restarts the sequence, so the two calls produce identical draws. We should therefore set the seed before a simulation, not inside its sampling loop.</p>
+<p>A seed reproduces a calculation when the generator, software, and sequence of random-number calls are the same. For reproducible work, we recommend recording <code>sessionInfo()</code> and <code>RNGkind()</code> along with the code and seed. These record information about the computing environment and random-number generator that the seed alone does not capture. Changes in R or package versions can affect the results, and numerical calculations can differ slightly across platforms. R’s <code>RNGversion()</code> can restore earlier generator settings when reproducing older code <a href="https://stat.ethz.ch/R-manual/R-devel/library/base/html/Random.html">see the R documentation</a>.</p>
+<p>Uniform draws can also be transformed into draws from other distributions. For example, a uniform draw is below 0.8 with probability 0.8, so <code>as.integer(runif(1) &lt; 0.8)</code> simulates an on-time indicator. We develop this idea further in the section on inverse-transform sampling.</p>
+</section>
+<section id="generating-draws-from-a-distribution" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="generating-draws-from-a-distribution"><span class="header-section-number">2.4</span> Generating draws from a distribution</h2>
+<p>So far, R has provided the draws we needed. In Bayesian analyses, however, the posterior distribution often does not belong to a familiar family that R has a function to draw from. We therefore need methods to generate draws ourselves. In this section, we discuss four such methods. Inverse-transform sampling uses cumulative probabilities, transforming draws and combining draws use distributions we can already draw from, and rejection sampling uses the shape of a density. All four produce independent draws if their inputs are generated independently. For readers interested in how these methods work and how to extend them to other distributions, <span class="citation" data-cites="devroye1986nonuniform">Devroye (<a href="../references.html#ref-devroye1986nonuniform" role="doc-biblioref">1986</a>)</span> provides a comprehensive treatment of random variate generation.</p>
+<section id="inverse-transform-sampling" class="level3" data-number="2.4.1">
+<h3 data-number="2.4.1" class="anchored" data-anchor-id="inverse-transform-sampling"><span class="header-section-number">2.4.1</span> Inverse-transform sampling</h3>
+<p>In <a href="01-probability.html#sec-pit" class="quarto-xref"><span>Section 1.3.4</span></a>, we saw that transforming a uniform variable with a quantile function gives a variable with the corresponding distribution. If <span class="math inline">\(U\sim\text{Unif}(0,1)\)</span> and <span class="math inline">\(F\)</span> is a continuous, strictly increasing CDF, then <span class="math inline">\(X=F^{-1}(U)\)</span> has CDF <span class="math inline">\(F\)</span>. Because <code>runif()</code> generates uniform draws, we can sample from any distribution whose quantile function we can evaluate.</p>
+<p>Choose a value <span class="math inline">\(u\)</span> uniformly between zero and one on the vertical axis of a CDF plot. Move horizontally to the CDF curve, then down to the horizontal axis. The value you reach is a draw from the target distribution. The left panel of <a href="#fig-inverse-transform" class="quarto-xref">Figure&nbsp;<span>2.4</span></a> shows five such constructions.</p>
+<p>As an example, consider the Exponential distribution with rate <span class="math inline">\(\lambda\)</span>, which has CDF <span class="math inline">\(F(x)=1-e^{-\lambda x}\)</span> for <span class="math inline">\(x\ge 0\)</span>. To find its quantile function, solve <span class="math inline">\(u=1-e^{-\lambda x}\)</span> for <span class="math inline">\(x\)</span>. Rearranging gives <span class="math inline">\(1-u=e^{-\lambda x}\)</span>, taking logarithms gives <span class="math inline">\(\log(1-u)=-\lambda x\)</span>, and dividing by <span class="math inline">\(-\lambda\)</span> yields <span class="math display">\[
+F^{-1}(u)=-\frac{\log(1-u)}{\lambda}.
+\]</span> We can therefore generate Exponential draws with a single line of code:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>r_exponential <span class="ot">&lt;-</span> <span class="cf">function</span>(N, rate) <span class="sc">-</span><span class="fu">log</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fu">runif</span>(N)) <span class="sc">/</span> rate</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>draws_exp <span class="ot">&lt;-</span> <span class="fu">r_exponential</span>(<span class="dv">10000</span>, <span class="at">rate =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-inverse-transform" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-inverse-transform-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-inverse-transform-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-inverse-transform-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.4: Inverse-transform sampling for the Exponential(2) distribution. Left: five values of <span class="math inline">\(u\)</span> are mapped through the inverse CDF to values <span class="math inline">\(x = F^{-1}(u)\)</span>. Right: 10,000 draws produced in this way, with the Exponential(2) density overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The histogram in <a href="#fig-inverse-transform" class="quarto-xref">Figure&nbsp;<span>2.4</span></a> follows the Exponential density, and the simulated mean, 0.497, is close to <span class="math inline">\(1/\lambda=0.5\)</span>. This is one way to generate Exponential draws, although R’s <code>rexp()</code> uses a different algorithm internally <a href="https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Exponential.html">see its documentation</a>.</p>
+<p>A closed-form inverse is not required. A numerical quantile function is enough. For example, <code>qnorm(runif(1000))</code> generates standard Normal draws, even though the Normal quantile function has no elementary formula. For a discrete distribution, we use the smallest value <span class="math inline">\(x\)</span> for which <span class="math inline">\(F(x)\ge u\)</span>, which selects the appropriate step of the CDF.</p>
+<p>The limitation of inverse-transform sampling is that it requires the quantile function <span class="math inline">\(F^{-1}\)</span>. For a posterior density, we usually know only its kernel, a function that is proportional to the density, <span class="math inline">\(f(\theta\mid y)\propto f(y\mid\theta)f(\theta)\)</span>. Computing the CDF, let alone inverting it, requires the very integral that we were trying to avoid.</p>
+</section>
+<section id="sec-transforming-draws" class="level3" data-number="2.4.2">
+<h3 data-number="2.4.2" class="anchored" data-anchor-id="sec-transforming-draws"><span class="header-section-number">2.4.2</span> Transforming draws</h3>
+<p>In <a href="01-probability.html#sec-change-of-variables" class="quarto-xref"><span>Section 1.3</span></a>, we derived the density of a transformed variable <span class="math inline">\(Y=g(X)\)</span>, which required a Jacobian. Draws are easier to transform. If <span class="math inline">\(X^{(1)},\ldots,X^{(N)}\)</span> are draws from <span class="math inline">\(X\)</span>, then <span class="math inline">\(g(X^{(1)}),\ldots,g(X^{(N)})\)</span> are draws from <span class="math inline">\(Y\)</span>, because <span class="math inline">\(Y\)</span> is defined as <span class="math inline">\(g(X)\)</span>. We need neither the density of <span class="math inline">\(Y\)</span> nor a Jacobian. Inverse-transform sampling is one example. There, <span class="math inline">\(g\)</span> is the quantile function <span class="math inline">\(F^{-1}\)</span> and the starting draws are uniform.</p>
+<p>Here is a transformation that returns in later chapters. Suppose <span class="math inline">\(X\sim\text{Gamma}(s,r)\)</span>, with shape <span class="math inline">\(s\)</span> and rate <span class="math inline">\(r\)</span>, and define <span class="math inline">\(Y=1/X\)</span>. The distribution of <span class="math inline">\(Y\)</span> is called the <strong>Inverse-Gamma distribution</strong>, written <span class="math inline">\(\text{Inverse-Gamma}(s,r)\)</span>. In <a href="09-gibbs-sampling.html" class="quarto-xref"><span>Chapter 9</span></a>, we use it as a prior distribution for a variance. R has no built-in function for generating Inverse-Gamma draws, but we can generate Gamma draws and take their reciprocals:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>x_gamma <span class="ot">&lt;-</span> <span class="fu">rgamma</span>(<span class="dv">10000</span>, <span class="at">shape =</span> <span class="dv">3</span>, <span class="at">rate =</span> <span class="dv">2</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>y_inv_gamma <span class="ot">&lt;-</span> <span class="dv">1</span> <span class="sc">/</span> x_gamma</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>To check these draws, we compare them with the density of <span class="math inline">\(Y\)</span>. For that density, we do need the change-of-variables formula. The inverse transformation is <span class="math inline">\(x=1/y\)</span>, with derivative <span class="math inline">\(-1/y^2\)</span>, so the Jacobian is <span class="math inline">\(1/y^2\)</span> and <span class="math display">\[
+f_Y(y)=f_X\!\left(\frac{1}{y}\right)\frac{1}{y^2}
+=\frac{r^s}{\Gamma(s)}\,y^{-(s+1)}\,e^{-r/y},\qquad y&gt;0.
+\]</span> In R, we can evaluate the first expression with <code>dgamma()</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>d_inv_gamma <span class="ot">&lt;-</span> <span class="cf">function</span>(y, shape, rate) <span class="fu">dgamma</span>(<span class="dv">1</span> <span class="sc">/</span> y, <span class="at">shape =</span> shape, <span class="at">rate =</span> rate) <span class="sc">/</span> y<span class="sc">^</span><span class="dv">2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-inverse-gamma" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-inverse-gamma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-inverse-gamma-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-inverse-gamma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.5: Transforming draws. Histogram of the reciprocals of 10,000 draws from the Gamma(3, 2) distribution, with the Inverse-Gamma(3, 2) density obtained from the change-of-variables formula overlaid. Values above 4 are not shown.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The histogram in <a href="#fig-inverse-gamma" class="quarto-xref">Figure&nbsp;<span>2.5</span></a> follows the derived density. The mean of the draws is 1.005, close to the mean of the <span class="math inline">\(\text{Inverse-Gamma}(3,2)\)</span> distribution, which is <span class="math inline">\(r/(s-1)=1\)</span>. It is not the reciprocal of the mean of <span class="math inline">\(X\)</span>, which is <span class="math inline">\(1/(3/2)\approx 0.67\)</span>, because expectations do not in general carry over under a transformation, as we saw in <a href="01-probability.html#sec-change-of-variables" class="quarto-xref"><span>Section 1.3</span></a>.</p>
+</section>
+<section id="sec-several-draws" class="level3" data-number="2.4.3">
+<h3 data-number="2.4.3" class="anchored" data-anchor-id="sec-several-draws"><span class="header-section-number">2.4.3</span> Functions of several draws</h3>
+<p>The same reasoning applies to a function of several variables. If we have joint draws of <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_2\)</span>, applying a function to each pair gives draws of the resulting variable. Consider the sum of two independent variables. The distribution of <span class="math inline">\(X_1+X_2\)</span> is called the <strong>convolution</strong> of the distributions of <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_2\)</span>. At the end of <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>, we noted that its density requires an integral over all pairs of values with the same sum, <span class="math display">\[
+f_{X_1+X_2}(x)=\int f_{X_1}(x-y)\,f_{X_2}(y)\,dy.
+\]</span> To draw from a convolution, we do not need this integral. We draw <span class="math inline">\(X_1\)</span> and <span class="math inline">\(X_2\)</span> and add the draws. An example is the ex-Gaussian distribution from the start of this chapter, which is the convolution of a Normal and an Exponential distribution. Its density contains the Normal CDF <span class="math inline">\(\Phi\)</span>, whereas the draws in <a href="#fig-exgauss" class="quarto-xref">Figure&nbsp;<span>2.1</span></a> required only <code>rnorm()</code> and <code>rexp()</code>.</p>
+<p>A function of several variables need not be a sum. In the stop-signal race, we applied the indicator function <span class="math inline">\(\mathbb{1}\{300+X_{\text{stop}}&lt;X_{\text{go}}\}\)</span> to each pair of durations. The result was a draw of a binary variable indicating whether the stop process won. We could then estimate the probability of stopping by averaging these draws. For any function of jointly distributed variables, we apply the function to each set of draws and do not have to derive the distribution of the result.</p>
+<p>Like inverse-transform sampling, transforming and combining draws require that we know how the variable we want is built from variables that we can draw. For a posterior distribution, we typically know only the shape of its density. The next method uses only that shape.</p>
+</section>
+<section id="rejection-sampling" class="level3" data-number="2.4.4">
+<h3 data-number="2.4.4" class="anchored" data-anchor-id="rejection-sampling"><span class="header-section-number">2.4.4</span> Rejection sampling</h3>
+<p>Rejection sampling generates candidates from a distribution we can sample from and accepts some of them as draws from the target distribution. Suppose we can evaluate the target density <span class="math inline">\(f(x)\)</span>, or only a function <span class="math inline">\(h(x)\)</span> that is proportional to it, i.e., <span class="math inline">\(f(x) = h(x)/Z\)</span> with an unknown constant <span class="math inline">\(Z\)</span>. Suppose we also have another density <span class="math inline">\(q(x)\)</span>, called the <strong>proposal</strong>, that we <em>can</em> draw from, and a constant <span class="math inline">\(M\)</span> such that <span class="math display">\[
+h(x) \le M\, q(x) \quad \text{for every } x.
+\]</span> The function <span class="math inline">\(M q(x)\)</span> is called an <strong>envelope</strong> because it lies at or above <span class="math inline">\(h\)</span> everywhere. Rejection sampling draws a point uniformly under the envelope and keeps it if it also lies under <span class="math inline">\(h\)</span>.</p>
+<p>For a uniform proposal on <span class="math inline">\([0,1]\)</span>, the region under the envelope is a rectangle. The horizontal position of a candidate is uniform, and its vertical position is uniform between zero and the height of the envelope. Where the target curve is high, a larger fraction of the candidates lies below it and is kept. Accepted values are therefore more common in regions with high density. The left panel of <a href="#fig-rejection" class="quarto-xref">Figure&nbsp;<span>2.6</span></a>, below, illustrates this.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Rejection sampling</p>
+</div>
+<p>Given a target <span class="math inline">\(h(x) \propto f(x)\)</span>, a proposal density <span class="math inline">\(q\)</span>, and a constant <span class="math inline">\(M\)</span> with <span class="math inline">\(h(x) \le M q(x)\)</span> for all <span class="math inline">\(x\)</span>:</p>
+<ol type="1">
+<li><strong>Propose.</strong> Draw <span class="math inline">\(x^\star \sim q\)</span>.</li>
+<li><strong>Accept or reject.</strong> Draw <span class="math inline">\(u \sim \text{Unif}(0, 1)\)</span>. If <span class="math inline">\(u &lt; h(x^\star) / (M q(x^\star))\)</span>, accept <span class="math inline">\(x^\star\)</span>. Otherwise, reject it and return to step 1.</li>
+</ol>
+<p>The accepted values are independent draws from <span class="math inline">\(f\)</span>. The probability that a proposal is accepted is <span class="math inline">\(Z/M\)</span> when <span class="math inline">\(q\)</span> is a proper density, where <span class="math inline">\(Z = \int h(x)\,dx\)</span>.</p>
+</div>
+<p>Why does this produce draws from <span class="math inline">\(f\)</span>? A proposal at <span class="math inline">\(x\)</span> is accepted with probability <span class="math inline">\(h(x)/(M q(x))\)</span>, so the density of proposing <span class="math inline">\(x\)</span> <em>and</em> accepting it is <span class="math display">\[
+q(x) \cdot \frac{h(x)}{M q(x)} = \frac{h(x)}{M}.
+\]</span> This is the joint density of the candidate value and its acceptance. To obtain the density among the accepted values, we condition on acceptance, as in <a href="01-probability.html#sec-joint-distributions" class="quarto-xref"><span>Section 1.2</span></a>. The probability of acceptance is the integral of the joint density, <span class="math display">\[
+P(\text{accept})=\int\frac{h(x)}{M}\,dx=\frac{Z}{M}.
+\]</span> Dividing the joint density by this probability gives the conditional density among the accepted values: <span class="math display">\[
+f(x\mid\text{accept})=\frac{h(x)/M}{Z/M}=\frac{h(x)}{Z}=f(x).
+\]</span> Thus, the accepted values are draws from <span class="math inline">\(f\)</span>. Notice that we did not need the normalizing constant <span class="math inline">\(Z\)</span> to run the algorithm. The acceptance probability contains only <span class="math inline">\(h\)</span>, <span class="math inline">\(M\)</span>, and <span class="math inline">\(q\)</span>.</p>
+<p>For a fixed proposal <span class="math inline">\(q\)</span>, we want the smallest <em>valid</em> <span class="math inline">\(M\)</span>. Increasing <span class="math inline">\(M\)</span> enlarges the envelope without changing the area under <span class="math inline">\(h\)</span>, so that the acceptance rate <span class="math inline">\(Z/M\)</span> decreases. Choosing <span class="math inline">\(M\)</span> too small is a more serious problem, because the sampler is then invalid wherever <span class="math inline">\(h(x)&gt;Mq(x)\)</span>.</p>
+<section id="rejection-sampling-with-a-uniform-proposal" class="level4">
+<h4 class="anchored" data-anchor-id="rejection-sampling-with-a-uniform-proposal">Rejection sampling with a uniform proposal</h4>
+<p>We have already carried out the two steps of rejection sampling in this chapter, with the darts. Consider the function <span class="math inline">\(h(x)=\sqrt{1-x^2}\)</span> on the interval <span class="math inline">\([0,1]\)</span>, the curve that bounds the quarter circle in the left panel of <a href="#fig-mc-pi" class="quarto-xref">Figure&nbsp;<span>2.2</span></a>. It is proportional to a density. Its normalizing constant is the area under the curve, <span class="math inline">\(Z=\pi/4\)</span>, where <span class="math inline">\(\pi\)</span> is again the circle constant. The simplest proposal is the uniform density on <span class="math inline">\([0,1]\)</span>, <span class="math inline">\(q(x)=1\)</span>. The smallest valid <span class="math inline">\(M\)</span> is then the maximum of <span class="math inline">\(h\)</span>, which is <span class="math inline">\(h(0)=1\)</span>. A proposal <span class="math inline">\(x^\star\)</span> is accepted if <span class="math inline">\(u&lt;\sqrt{1-(x^\star)^2}\)</span>, which is the same as <span class="math inline">\((x^\star)^2+u^2&lt;1\)</span>. This is the condition for a dart to land inside the quarter circle, with <span class="math inline">\(x^\star\)</span> as its horizontal coordinate and <span class="math inline">\(u\)</span> as its vertical coordinate:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>N_prop <span class="ot">&lt;-</span> <span class="dv">10000</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>proposal <span class="ot">&lt;-</span> <span class="fu">runif</span>(N_prop)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">runif</span>(N_prop)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>accept <span class="ot">&lt;-</span> u <span class="sc">&lt;</span> <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">-</span> proposal<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>draws_circle <span class="ot">&lt;-</span> proposal[accept]</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(accept)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.7857</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-rejection" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rejection-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-rejection-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rejection-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.6: Rejection sampling for <span class="math inline">\(h(x) = \sqrt{1-x^2}\)</span> with a uniform proposal. Left: the first 3,000 proposals, placed at height <span class="math inline">\(u\)</span> under the flat envelope at 1. Points under the curve <span class="math inline">\(h\)</span> (purple) are accepted, and the rest (gray) are rejected. Right: histogram of all accepted draws, with the density <span class="math inline">\(h(x)/Z\)</span> overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We used the same seed as for the darts, so the proposals and the values of <span class="math inline">\(u\)</span> are the coordinates of the darts in <a href="#fig-mc-pi" class="quarto-xref">Figure&nbsp;<span>2.2</span></a>. The left panel of <a href="#fig-rejection" class="quarto-xref">Figure&nbsp;<span>2.6</span></a> shows how acceptance changes the distribution of the candidates. The proposals fill the rectangle under the envelope uniformly, and the accepted proposals fill the region under <span class="math inline">\(h\)</span> uniformly. A uniform scatter of points under a curve, projected onto the horizontal axis, has that curve as its density, after it is rescaled to integrate to one. The right panel shows that the histogram of the 7,857 accepted draws closely follows the density <span class="math inline">\(f(x)=h(x)/Z=\frac{4}{\pi}\sqrt{1-x^2}\)</span>.</p>
+<p>The price that we pay is the rejected proposals. Here, 79% of the proposals were accepted, which is close to the theoretical rate <span class="math inline">\(Z/M=\pi/4\approx0.785\)</span>. The acceptance rate is the ratio of the area under <span class="math inline">\(h\)</span> to the area under the envelope, so a tighter envelope wastes fewer proposals. With the darts, we used this ratio in the other direction. We estimated the area <span class="math inline">\(Z\)</span> from the proportion of accepted points.</p>
+</section>
+<section id="rejection-sampling-with-an-exponential-proposal" class="level4">
+<h4 class="anchored" data-anchor-id="rejection-sampling-with-an-exponential-proposal">Rejection sampling with an Exponential proposal</h4>
+<p>A uniform proposal requires a target on a bounded interval. For a target on an unbounded range, the proposal must have a density on that range, and the envelope is no longer flat. As an example, we generate standard Normal draws from Exponential draws. Consider the positive half of the standard Normal density, <span class="math inline">\(h(x)=\exp(-x^2/2)\)</span> for <span class="math inline">\(x&gt;0\)</span>. As the proposal, we use the Exponential distribution with rate one, <span class="math inline">\(q(x)=\exp(-x)\)</span>. The ratio <span class="math display">\[
+\frac{h(x)}{q(x)}=\exp\!\left(x-\frac{x^2}{2}\right)
+\]</span> is largest at <span class="math inline">\(x=1\)</span>, where it equals <span class="math inline">\(\exp(1/2)\)</span>. The smallest valid constant is therefore <span class="math inline">\(M=\exp(1/2)\approx 1.65\)</span>, and the acceptance probability is <span class="math display">\[
+\frac{h(x^\star)}{M\,q(x^\star)}=\exp\!\left(x^\star-\frac{(x^\star)^2}{2}-\frac{1}{2}\right)=\exp\!\left(-\frac{(x^\star-1)^2}{2}\right).
+\]</span> The accepted values are draws from the positive half of the standard Normal distribution. The standard Normal density is symmetric around zero, so we obtain standard Normal draws by giving each accepted value a negative sign with probability one half. We draw the signs with <code>sample()</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>N_prop <span class="ot">&lt;-</span> <span class="dv">10000</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>proposal <span class="ot">&lt;-</span> <span class="fu">rexp</span>(N_prop, <span class="at">rate =</span> <span class="dv">1</span>)</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>u <span class="ot">&lt;-</span> <span class="fu">runif</span>(N_prop)</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>accept <span class="ot">&lt;-</span> u <span class="sc">&lt;</span> <span class="fu">exp</span>(<span class="sc">-</span>(proposal <span class="sc">-</span> <span class="dv">1</span>)<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>draws_half <span class="ot">&lt;-</span> proposal[accept]</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>signs <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="dv">1</span>), <span class="at">size =</span> <span class="fu">length</span>(draws_half), <span class="at">replace =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>draws_normal <span class="ot">&lt;-</span> signs <span class="sc">*</span> draws_half</span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(accept)</span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 0.7599</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-rejection-normal" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rejection-normal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-rejection-normal-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rejection-normal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.7: Rejection sampling for the positive half of the standard Normal density with an Exponential(1) proposal. Left: the first 3,000 proposals, placed at height <span class="math inline">\(u\)</span> times the envelope <span class="math inline">\(M q(x)\)</span> (dashed). Points under the curve <span class="math inline">\(h\)</span> (purple) are accepted, and the rest (gray) are rejected. Right: histogram of the accepted draws with their random signs, with the standard Normal density overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In the left panel of <a href="#fig-rejection-normal" class="quarto-xref">Figure&nbsp;<span>2.7</span></a>, the envelope <span class="math inline">\(Mq(x)\)</span> touches <span class="math inline">\(h\)</span> at <span class="math inline">\(x=1\)</span> and lies above it everywhere else. The proposals are spread uniformly under the envelope, and those under <span class="math inline">\(h\)</span> are accepted. The acceptance rate is 76%, which is close to the theoretical rate <span class="math inline">\(Z/M=\sqrt{\pi/2}\,/\exp(1/2)\approx0.76\)</span>, where <span class="math inline">\(Z=\sqrt{\pi/2}\)</span> is the area under <span class="math inline">\(h\)</span>. The right panel shows that the accepted draws with their random signs follow the standard Normal density.</p>
+<p>The Exponential proposal works because its density decreases more slowly than <span class="math inline">\(h\)</span> as <span class="math inline">\(x\)</span> increases, so that the ratio <span class="math inline">\(h/q\)</span> is bounded. With the roles reversed, an Exponential target and a proposal with density proportional to <span class="math inline">\(\exp(-x^2/2)\)</span>, the ratio would be proportional to <span class="math inline">\(\exp(x^2/2-x)\)</span>, which grows without bound. No valid <span class="math inline">\(M\)</span> exists in that case. Whether the rejected proposals are acceptable depends on how many accepted draws we need and how expensive each proposal is. With several parameters, a poorly fitting envelope can become much more wasteful.</p>
+<p>Products of many small likelihood terms can underflow, which means that the computer rounds them to zero. To avoid this, we compute log densities directly and accept a proposal when <span class="math inline">\(\log u &lt; \log h(x^\star)-\log M-\log q(x^\star)\)</span>. Taking the logarithm after underflow has occurred cannot recover the lost value. We discuss calculations on the log scale in <a href="03-bayesian-inference-recap.html" class="quarto-xref"><span>Chapter 3</span></a>.</p>
+<p>The Metropolis algorithm in <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a> also proposes a value and then accepts or rejects it. However, its acceptance rule is different and depends on the current state. We derive that rule there.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>Suppose you had used <span class="math inline">\(M = 2\)</span> instead of <span class="math inline">\(M = 1\)</span> for the quarter circle, an envelope twice as high as necessary. What happens to the acceptance rate? What happens to the distribution of the accepted draws? And what if you had used <span class="math inline">\(M = 1/2\)</span>?</p>
+</div>
+</section>
+</section>
+</section>
+<section id="sec-joint-draws" class="level2" data-number="2.5">
+<h2 data-number="2.5" class="anchored" data-anchor-id="sec-joint-draws"><span class="header-section-number">2.5</span> Draws from a joint distribution</h2>
+<p>The methods of the previous section generate draws from a probability distribution. Models often involve several variables, and we may want to study one variable on its own or given the value of another. We can answer both questions using draws from their joint distribution.</p>
+<p>In <a href="01-probability.html#sec-joint-distributions" class="quarto-xref"><span>Section 1.2</span></a>, we wrote a joint distribution as the product of a marginal and a conditional distribution, <span class="math inline">\(f(x_1,x_2)=f(x_1)\,f(x_2\mid x_1)\)</span>. This factorization tells us how to draw a pair. First, we draw <span class="math inline">\(X_1\)</span> from its marginal distribution. Then we draw <span class="math inline">\(X_2\)</span> from its conditional distribution given the value of <span class="math inline">\(X_1\)</span> just drawn. The resulting pair <span class="math inline">\((X_1,X_2)\)</span> is a draw from the joint distribution. This procedure is called <strong>composition sampling</strong> <span class="citation" data-cites="tanner1993tools">(<a href="../references.html#ref-tanner1993tools" role="doc-biblioref">Tanner, 1993</a>)</span>.</p>
+<p>We could also reverse the order. The same joint distribution can be written as <span class="math inline">\(f(x_1,x_2)=f(x_2)\,f(x_1\mid x_2)\)</span>, so drawing <span class="math inline">\(X_2\)</span> first and then <span class="math inline">\(X_1\)</span> conditionally gives pairs from the same joint distribution. Once we have a joint draw, we can interpret it in four ways, regardless of which variable we drew first.</p>
+<div class="bookbox bookgraybox">
+<div class="title">
+<p>Draws from a joint distribution</p>
+</div>
+<p>Draw <span class="math inline">\(X_1\)</span> from <span class="math inline">\(f(x_1)\)</span>, and then draw <span class="math inline">\(X_2\)</span> from <span class="math inline">\(f(x_2\mid x_1)\)</span>, where <span class="math inline">\(x_1\)</span> is the value just drawn. The pair <span class="math inline">\((X_1,X_2)\)</span> is a draw from the joint distribution <span class="math display">\[
+f(x_1,x_2)=f(x_1)\,f(x_2\mid x_1)=f(x_2)\,f(x_1\mid x_2).
+\]</span> In this pair,</p>
+<ul>
+<li><span class="math inline">\(X_1\)</span> is a draw from the marginal distribution <span class="math inline">\(f(x_1)\)</span>,</li>
+<li><span class="math inline">\(X_2\)</span> is a draw from the marginal distribution <span class="math inline">\(f(x_2)\)</span>,</li>
+<li><span class="math inline">\(X_2\)</span> is a draw from the conditional distribution <span class="math inline">\(f(x_2\mid x_1)\)</span>, where <span class="math inline">\(x_1\)</span> is the value of <span class="math inline">\(X_1\)</span> in the pair,</li>
+<li><span class="math inline">\(X_1\)</span> is a draw from the conditional distribution <span class="math inline">\(f(x_1\mid x_2)\)</span>, where <span class="math inline">\(x_2\)</span> is the value of <span class="math inline">\(X_2\)</span> in the pair.</li>
+</ul>
+</div>
+<p>The first and third statements describe how we generated the pair. The second and fourth follow from the other factorization. To obtain many draws from one conditional distribution <span class="math inline">\(f(x_1\mid x_2)\)</span>, we collect the pairs in which <span class="math inline">\(X_2\)</span> has the value <span class="math inline">\(x_2\)</span>. This can be inefficient when few pairs match, and it is not directly possible when <span class="math inline">\(X_2\)</span> is continuous, because the probability of drawing an exact value is zero. We return to these limitations at the end of this section.</p>
+<p>Our example is Sara’s commute from <a href="01-probability.html" class="quarto-xref"><span>Chapter 1</span></a>. Her prior distribution for the on-time probability is <span class="math inline">\(\pi\sim\text{Beta}(7,5)\)</span>, and she records how many of twenty trains are on time. She treats her journeys as independent given <span class="math inline">\(\pi\)</span>, so the count <span class="math inline">\(Y\)</span> has a Binomial distribution, <span class="math inline">\(Y\mid\pi\sim\text{Binomial}(20,\pi)\)</span>. Here, <span class="math inline">\(\pi\)</span> takes the role of <span class="math inline">\(X_1\)</span> and <span class="math inline">\(Y\)</span> the role of <span class="math inline">\(X_2\)</span>.</p>
+<section id="drawing-pairs" class="level3" data-number="2.5.1">
+<h3 data-number="2.5.1" class="anchored" data-anchor-id="drawing-pairs"><span class="header-section-number">2.5.1</span> Drawing pairs</h3>
+<p>The joint distribution of the on-time probability and the count is <span class="math inline">\(f(\pi,y)=f(\pi)f(y\mid\pi)\)</span>. We first draw an on-time probability from the prior and then draw a count from the Binomial distribution with that probability. Repeating these steps produces pairs <span class="math inline">\((\pi^{(s)},Y^{(s)})\)</span>, where <span class="math inline">\(s\)</span> indexes the simulations. Each pair is a draw from the joint distribution:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1953</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>N_sim <span class="ot">&lt;-</span> <span class="dv">100000</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>pi_prior <span class="ot">&lt;-</span> <span class="fu">rbeta</span>(N_sim, <span class="at">shape1 =</span> <span class="dv">7</span>, <span class="at">shape2 =</span> <span class="dv">5</span>)          <span class="co"># 1. draw pi from the prior</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>y_sim    <span class="ot">&lt;-</span> <span class="fu">rbinom</span>(N_sim, <span class="at">size =</span> <span class="dv">20</span>, <span class="at">prob =</span> pi_prior)      <span class="co"># 2. simulate twenty trains</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Each entry of <code>pi_prior</code> is used to generate the corresponding entry of <code>y_sim</code>. We simulated the race at the start of this chapter in a similar way, except that its four components were independent, so their order did not matter.</p>
+</section>
+<section id="marginal-distributions" class="level3" data-number="2.5.2">
+<h3 data-number="2.5.2" class="anchored" data-anchor-id="marginal-distributions"><span class="header-section-number">2.5.2</span> Marginal distributions</h3>
+<p>The simulated on-time probabilities are draws from the prior, because that is how we generated them. But what is the distribution of the simulated counts on their own? Each count was generated with its own on-time probability, and across the simulations, these probabilities follow the prior. The counts therefore follow the marginal distribution of <span class="math inline">\(Y\)</span>, also called the <strong>prior predictive distribution</strong>: <span class="math display">\[
+f(y)=\int f(\pi)f(y\mid\pi)\,d\pi.
+\]</span> We could evaluate this integral numerically, as we did for the probability of a late train in <a href="01-probability.html#sec-joint-distributions" class="quarto-xref"><span>Section 1.2</span></a>. With draws, we can instead estimate the probability of each count by its relative frequency:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>f_joint <span class="ot">&lt;-</span> <span class="cf">function</span>(p, y) <span class="fu">dbeta</span>(p, <span class="dv">7</span>, <span class="dv">5</span>) <span class="sc">*</span> <span class="fu">dbinom</span>(y, <span class="at">size =</span> <span class="dv">20</span>, <span class="at">prob =</span> p)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">tibble</span>(<span class="at">y =</span> <span class="dv">14</span><span class="sc">:</span><span class="dv">17</span>) <span class="sc">|&gt;</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">simulated =</span> <span class="fu">sapply</span>(y, <span class="cf">function</span>(k) <span class="fu">mean</span>(y_sim <span class="sc">==</span> k)),</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>         <span class="at">integral  =</span> <span class="fu">sapply</span>(y, <span class="cf">function</span>(k) <span class="fu">integrate</span>(f_joint, <span class="dv">0</span>, <span class="dv">1</span>, <span class="at">y =</span> k)<span class="sc">$</span>value))</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 3</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       y simulated integral</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;   &lt;int&gt;     &lt;dbl&gt;    &lt;dbl&gt;</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 1    14    0.0957   0.0961</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 2    15    0.0819   0.0807</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 3    16    0.0608   0.0617</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 4    17    0.0423   0.0417</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The simulated proportions agree with the integrals up to simulation error. We did not need to evaluate an integral to obtain them. The averaging over <span class="math inline">\(\pi\)</span> took place when we drew a new value of <span class="math inline">\(\pi\)</span> for every count.</p>
+<p>To study one variable, we use its draws and ignore the others. For example, the mean of the simulated counts estimates <span class="math inline">\(E[Y]\)</span>, which we computed to be about 11.67 in <a href="01-probability.html#sec-sums-averages" class="quarto-xref"><span>Section 1.2.5</span></a>, and the proportion of counts of at least sixteen estimates <span class="math inline">\(P(Y\ge 16)\)</span>. Neither calculation involves <code>pi_prior</code>:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">mean_count =</span> <span class="fu">mean</span>(y_sim), <span class="at">p_at_least_16 =</span> <span class="fu">mean</span>(y_sim <span class="sc">&gt;=</span> <span class="dv">16</span>))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;    mean_count p_at_least_16 </span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;      11.66446       0.13967</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The samplers in later chapters return joint draws of all the parameters of a model. We summarize the marginal posterior distribution of a single parameter in exactly this way, using only its own draws.</p>
+</section>
+<section id="conditional-distributions" class="level3" data-number="2.5.3">
+<h3 data-number="2.5.3" class="anchored" data-anchor-id="conditional-distributions"><span class="header-section-number">2.5.3</span> Conditional distributions</h3>
+<p>Now suppose Sara counts sixteen on-time trains. What does this tell her about <span class="math inline">\(\pi\)</span>? She needs the conditional distribution of <span class="math inline">\(\pi\)</span> given <span class="math inline">\(Y=16\)</span>, which is her posterior distribution.</p>
+<p>In <a href="01-probability.html#sec-joint-distributions" class="quarto-xref"><span>Section 1.2</span></a>, we obtained a conditional distribution by restricting the joint distribution to an observed value and rescaling the result. With draws, we can instead select the pairs whose count equals the observed value, a procedure described by <span class="citation" data-cites="rubin1984bayesianly">Rubin (<a href="../references.html#ref-rubin1984bayesianly" role="doc-biblioref">1984</a>)</span>. The corresponding values of <span class="math inline">\(\pi\)</span> are draws from the posterior distribution:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>pi_post <span class="ot">&lt;-</span> pi_prior[y_sim <span class="sc">==</span> <span class="dv">16</span>]   <span class="co"># 3. keep the records that match</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(pi_post)</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; [1] 6076</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-forward-sim" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-forward-sim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="02-simulation_files/figure-html/fig-forward-sim-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-forward-sim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2.8: Draws from the joint distribution of the Beta-Binomial model. Left: 5,000 of the simulated <span class="math inline">\((\pi, Y)\)</span> pairs from the joint distribution of parameter and data. The pairs with <span class="math inline">\(Y = 16\)</span>, the observed value, are purple. Right: histogram of all retained draws of <span class="math inline">\(\pi\)</span> with the exact Beta(23, 9) posterior overlaid.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The left panel of <a href="#fig-forward-sim" class="quarto-xref">Figure&nbsp;<span>2.8</span></a> shows the joint draws. Small values of <span class="math inline">\(\pi\)</span> tend to produce small counts, and large values tend to produce large counts. The purple row contains the pairs with <span class="math inline">\(Y=16\)</span>, and their values of <span class="math inline">\(\pi\)</span> give the posterior draws shown in the right panel.</p>
+<p>For this model, the posterior distribution is known exactly. A Beta prior combined with a Binomial count gives a Beta posterior, here <span class="math inline">\(\text{Beta}(7+16,\,5+4)=\text{Beta}(23,9)\)</span>, a result that <a href="03-bayesian-inference-recap.html" class="quarto-xref"><span>Chapter 3</span></a> reviews. The histogram of the retained draws follows this density. Their summaries also agree with it:</p>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">mean =</span> <span class="fu">mean</span>(pi_post), <span class="at">sd =</span> <span class="fu">sd</span>(pi_post),</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">lower =</span> <span class="fu">quantile</span>(pi_post, <span class="fl">0.025</span>, <span class="at">names =</span> <span class="cn">FALSE</span>), <span class="at">upper =</span> <span class="fu">quantile</span>(pi_post, <span class="fl">0.975</span>, <span class="at">names =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       mean         sd      lower      upper </span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.71712279 0.07810126 0.55350618 0.85646413</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">mean =</span> <span class="dv">23</span> <span class="sc">/</span> <span class="dv">32</span>, <span class="at">sd =</span> <span class="fu">sqrt</span>(<span class="dv">23</span> <span class="sc">*</span> <span class="dv">9</span> <span class="sc">/</span> (<span class="dv">32</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> <span class="dv">33</span>)), <span class="at">lower =</span> <span class="fu">qbeta</span>(<span class="fl">0.025</span>, <span class="dv">23</span>, <span class="dv">9</span>), <span class="at">upper =</span> <span class="fu">qbeta</span>(<span class="fl">0.975</span>, <span class="dv">23</span>, <span class="dv">9</span>))</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt;       mean         sd      lower      upper </span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="co">#&gt; 0.71875000 0.07826692 0.55386607 0.85777147</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The retained draws describe Sara’s uncertainty about <span class="math inline">\(\pi\)</span>. Their standard deviation estimates the posterior standard deviation, and the interval between their 2.5th and 97.5th percentiles is a 95% equal-tailed credible interval. The Monte Carlo standard error of the estimated posterior mean is a different quantity, which we estimate with <code>sd(pi_post) / sqrt(length(pi_post))</code>. More simulations reduce this computational error, but they do not change the posterior itself.</p>
+<p>The pairs with any other count contain draws from the posterior distribution for that count in the same way. We used this idea at the start of the chapter. The expression <code>go_duration[!stop_wins]</code> retained the races in which stopping failed, and the mean of the retained go times was the model’s prediction for those trials.</p>
+<div class="quiz bookgraybox">
+<div class="title">
+<p>Quiz yourself!</p>
+</div>
+<p>Using only <code>pi_prior</code> and <code>y_sim</code>, how would you estimate the probability that the on-time probability exceeds 0.7, given a record with at least sixteen on-time trains?</p>
+</div>
+<p>Selecting matching pairs has two limitations. If the observed variable is continuous, the probability of an exact match is zero. Even for discrete variables, selection becomes inefficient when few simulated values match the observed data. For example, a record of 2,000 trains has 2,001 possible counts. The following chapters therefore generate posterior draws in a different way. In <a href="04-markov-chains.html" class="quarto-xref"><span>Chapter 4</span></a>, we introduce Markov chains, in which each draw is generated from the previous one.</p>
+</section>
+</section>
+<section id="chapter-summary" class="level2" data-number="2.6">
+<h2 data-number="2.6" class="anchored" data-anchor-id="chapter-summary"><span class="header-section-number">2.6</span> Chapter summary</h2>
+<p>In this chapter, you used simulation to calculate properties of probability models and learned how to assess the accuracy of these calculations.</p>
+<ul>
+<li>Simulation has two uses. It shows what a model implies, and it shows how a procedure behaves on data for which the answer is known. Drawing from a model can be easy when its densities are difficult to evaluate. The ex-Gaussian density of the race contains the Normal CDF, whereas its draws require only a Normal and an Exponential draw.</li>
+<li><strong>Monte Carlo integration</strong> approximates an expectation <span class="math inline">\(E[g(X)]=\int g(x)f(x)\,dx\)</span> with the average of <span class="math inline">\(g\)</span> over independent draws from <span class="math inline">\(f\)</span>. The <strong>Law of Large Numbers</strong> states that this average converges to the expectation when <span class="math inline">\(E[|g(X)|]\)</span> is finite.</li>
+<li>The <strong>Monte Carlo standard error</strong> of the average is <span class="math inline">\(\text{sd}(g(X))/\sqrt{N}\)</span>, which we estimate from the draws when <span class="math inline">\(g(X)\)</span> has a finite variance. For large <span class="math inline">\(N\)</span>, the estimate plus and minus two standard errors is an approximate 95% confidence interval.</li>
+<li><strong>Pseudo-random numbers</strong> come from a deterministic generator, and the same seed gives the same sequence. Reproducibility requires the seed, code, generator settings, and software environment.</li>
+<li><strong>Inverse-transform sampling</strong> converts uniform draws into quantiles of the target distribution. A numerical quantile function can be sufficient.</li>
+<li><strong>Transforming draws</strong> of a variable gives draws of the transformed variable, without a Jacobian. The reciprocal of a Gamma draw is an Inverse-Gamma draw.</li>
+<li>A <strong>function of several draws</strong> gives draws of its value. Adding draws of independent variables gives draws from the <strong>convolution</strong> of their distributions, such as the ex-Gaussian distribution.</li>
+<li><strong>Rejection sampling</strong> accepts a proposal from <span class="math inline">\(q\)</span> with probability <span class="math inline">\(h(x)/(Mq(x))\)</span>, and the accepted values are independent draws from the target. A valid envelope satisfies <span class="math inline">\(h(x)\le Mq(x)\)</span> everywhere, and a tighter envelope improves acceptance for a fixed proposal.</li>
+<li><strong>Composition sampling</strong> draws a pair from a joint distribution by drawing one variable from its marginal distribution and the other from its conditional distribution given the first. In such a pair, each variable on its own is a draw from its <strong>marginal</strong> distribution, and each variable is a draw from its <strong>conditional</strong> distribution given the value of the other.</li>
+<li>Keeping the pairs in which one variable equals an observed value collects draws from the conditional distribution of the other, such as a posterior distribution. This requires that such pairs occur, which is not the case for continuous data, and it is inefficient when the data can take many values.</li>
+</ul>
+</section>
+<section id="quiz-answers" class="level2" data-number="2.7">
+<h2 data-number="2.7" class="anchored" data-anchor-id="quiz-answers"><span class="header-section-number">2.7</span> Quiz answers</h2>
+<p><strong>Quiz 1.</strong> The standard error is proportional to <span class="math inline">\(1/\sqrt{N}\)</span>, so quadrupling <span class="math inline">\(N\)</span> halves it. For a 95% interval of <span class="math inline">\(\pm 0.001\)</span> we need <span class="math inline">\(2\sqrt{\pi(4-\pi)/N} \le 0.001\)</span>, which gives <span class="math inline">\(N \ge 4 \pi (4 - \pi) / 0.001^2 \approx 10.8\)</span> million darts. Reducing the interval width by a factor of ten requires a hundred times as many draws with this estimator.</p>
+<p><strong>Quiz 2.</strong> With an envelope twice as high, each proposal is accepted with half the probability, so the acceptance rate halves from about 79% to about 39%. The distribution of the accepted draws does not change. The acceptance probability is still proportional to <span class="math inline">\(h\)</span>, and the constant cancels in the argument that the accepted draws have density <span class="math inline">\(f\)</span>. With <span class="math inline">\(M = 1/2\)</span>, the envelope lies <em>below</em> <span class="math inline">\(h\)</span> wherever <span class="math inline">\(\sqrt{1-x^2}&gt;1/2\)</span>, that is, for <span class="math inline">\(x&lt;\sqrt{3}/2\approx 0.87\)</span>. The ratio <span class="math inline">\(h(x)/M\)</span> exceeds one there, so every proposal below 0.87 is accepted. The accepted draws are then uniform on that range, whereas the target density decreases, and they have the wrong distribution. An envelope that is too low gives wrong answers, whereas one that is too high only wastes time.</p>
+<p><strong>Quiz 3.</strong> Use <code>mean(pi_prior[y_sim &gt;= 16] &gt; 0.7)</code>. The selection <code>y_sim &gt;= 16</code> keeps the simulated records with at least sixteen on-time trains, which conditions on that event, and the proportion of the retained on-time probabilities above 0.7 estimates the conditional probability. It is about 0.73, against 0.21 for all prior draws.</p>
+</section>
+<section id="exercises" class="level2" data-number="2.8">
+<h2 data-number="2.8" class="anchored" data-anchor-id="exercises"><span class="header-section-number">2.8</span> Exercises</h2>
+<section id="conceptual-exercises" class="level3" data-number="2.8.1">
+<h3 data-number="2.8.1" class="anchored" data-anchor-id="conceptual-exercises"><span class="header-section-number">2.8.1</span> Conceptual exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.1 (Writing summaries as expectations)</strong> For each of the following quantities, write it as <span class="math inline">\(E[g(X)]\)</span> for a suitable function <span class="math inline">\(g\)</span>, say what distribution <span class="math inline">\(X\)</span> has, and write one line of R that estimates it from a vector <code>x</code> of draws.</p>
+<ol type="a">
+<li><span class="math inline">\(P(X &gt; 2)\)</span> for <span class="math inline">\(X \sim \text{N}(0, 1)\)</span>.</li>
+<li>The variance of a <span class="math inline">\(\text{Beta}(2, 5)\)</span> variable.</li>
+<li>The posterior probability that a proportion <span class="math inline">\(\pi\)</span> exceeds 0.5, given draws from the posterior.</li>
+<li>The probability that the next train is on time, given posterior draws of <span class="math inline">\(\pi\)</span>. Hint: Conditional on <span class="math inline">\(\pi\)</span>, the success probability is <span class="math inline">\(\pi\)</span>. Average this over the posterior uncertainty.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.2 (Seeds and sequences)</strong> A student estimates the same posterior mean in two Monte Carlo runs with identical inputs. The function <code>simulate_posterior(a, b, n, y)</code> begins with <code>set.seed(1)</code>. She averages the two estimates to reduce Monte Carlo error.</p>
+<ol type="a">
+<li>Explain what the seed inside the function does to the two runs.</li>
+<li>Is the averaged estimate more precise than a single run? Why or why not?</li>
+<li>Rewrite the workflow so that the two runs are independent but the whole analysis is still reproducible.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.3 (Envelopes)</strong> A rejection sampler for a target <span class="math inline">\(h(x)\)</span> uses a proposal <span class="math inline">\(q\)</span> and a constant <span class="math inline">\(M\)</span>.</p>
+<ol type="a">
+<li>Explain in one sentence why <span class="math inline">\(M q(x) \ge h(x)\)</span> must hold for every <span class="math inline">\(x\)</span>, and what goes wrong if it fails on some interval.</li>
+<li>The sampler accepts 4% of its proposals. Someone suggests using the accepted draws anyway, since “4% of a million is still 40,000 draws”. Is this a valid objection to the sampler’s <em>correctness</em>, to its <em>efficiency</em>, or to neither?</li>
+<li>If you could choose a proposal <span class="math inline">\(q\)</span> that is proportional to <span class="math inline">\(h\)</span>, what would <span class="math inline">\(M\)</span> be, and what would the acceptance rate be?</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.4 (Retaining matching draws as rejection sampling)</strong> Consider a model for counts, with a Gamma prior on the expected count <span class="math inline">\(\lambda\)</span>: <span class="math inline">\(\lambda \sim \text{Gamma}(3, 1)\)</span> and <span class="math inline">\(Y_i \mid \lambda \sim \text{Poisson}(\lambda)\)</span> for <span class="math inline">\(i = 1, \ldots, 6\)</span>, with observed data <span class="math inline">\(y = (2, 0, 4, 1, 3, 2)\)</span>. The Gamma parameters are shape and rate, so its density is <span class="math inline">\(f(\lambda)=\lambda^2e^{-\lambda}/2\)</span> for <span class="math inline">\(\lambda&gt;0\)</span>. Conditional on <span class="math inline">\(\lambda\)</span>, the six counts are independent and <span class="math inline">\(P(Y_i=k\mid\lambda)=e^{-\lambda}\lambda^k/k!\)</span>. In R, use <code>rgamma(N, shape = 3, rate = 1)</code> and <code>rpois(N, lambda)</code> to simulate these distributions.</p>
+<ol type="a">
+<li>Describe how composition sampling and retaining the matching draws produce draws from the posterior of <span class="math inline">\(\lambda\)</span>.</li>
+<li>Identify the proposal, the target, and the acceptance probability of the equivalent rejection sampler.</li>
+<li>Write down the acceptance rate as an integral. Would it be larger or smaller if the six observations were replaced by their sum, <span class="math inline">\(\sum y_i = 12\)</span>, observed as a single Poisson count with rate <span class="math inline">\(6\lambda\)</span>? Explain.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.5 (Reading joint draws)</strong> A sampler returns 10,000 draws from the joint posterior distribution of two parameters, stored in the columns <code>mu</code> and <code>sigma</code> of a tibble <code>draws</code>. For each quantity below, write one line of R that estimates it, and say whether it concerns the joint distribution, a marginal distribution, or a conditional distribution.</p>
+<ol type="a">
+<li>The posterior mean of <span class="math inline">\(\mu\)</span>.</li>
+<li>The posterior probability that <span class="math inline">\(\sigma\)</span> exceeds 1.</li>
+<li>The posterior probability that <span class="math inline">\(\mu\)</span> exceeds 7 and <span class="math inline">\(\sigma\)</span> exceeds 1.</li>
+<li>The mean of <span class="math inline">\(\mu\)</span> among the draws with <span class="math inline">\(\sigma\)</span> between 0.9 and 1.1. Why can we not keep the draws with <span class="math inline">\(\sigma\)</span> exactly equal to 1, as we kept the records with exactly sixteen on-time trains?</li>
+</ol>
+</div>
+</section>
+<section id="practical-exercises" class="level3" data-number="2.8.2">
+<h3 data-number="2.8.2" class="anchored" data-anchor-id="practical-exercises"><span class="header-section-number">2.8.2</span> Practical exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.6 (Two estimators of <span class="math inline">\(\pi\)</span>)</strong> The darts estimate <span class="math inline">\(\pi/4\)</span> as the proportion of uniform points under the curve <span class="math inline">\(y = \sqrt{1 - x^2}\)</span>. An alternative is to draw <span class="math inline">\(X \sim \text{Unif}(0, 1)\)</span> and average <span class="math inline">\(g(X) = \sqrt{1 - X^2}\)</span>, which also has expectation <span class="math inline">\(\pi/4\)</span> <span class="citation" data-cites="hanada2022mcmc">(<a href="../references.html#ref-hanada2022mcmc" role="doc-biblioref">Hanada &amp; Matsuura, 2022, Section 2.2</a>)</span>.</p>
+<ol type="a">
+<li>Implement both estimators with <span class="math inline">\(N = 10{,}000\)</span> and report each with its Monte Carlo standard error.</li>
+<li>Repeat each estimator 500 times and compare the standard deviations of the two sets of estimates. Which estimator is more precise, and by what factor?</li>
+<li>Explain the difference in terms of the variance of the two functions being averaged.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.7 (A distribution without a mean)</strong> This optional exercise examines why the finite-expectation condition matters. The standard Cauchy distribution has CDF <span class="math inline">\(F(x) = \tfrac{1}{2} + \tfrac{1}{\pi}\arctan(x)\)</span>.</p>
+<ol type="a">
+<li>Derive <span class="math inline">\(F^{-1}(u)\)</span> and write a function that generates Cauchy draws from uniform draws. Check it against <code>dcauchy()</code> with a histogram, restricting the plot to <span class="math inline">\([-10, 10]\)</span>. A density histogram of only the draws inside this interval has area one and does not match <code>dcauchy()</code>, so scale the bars relative to all draws.</li>
+<li>Plot the running mean of 100,000 draws against the number of draws. Compare with the running mean of 100,000 Normal draws. What do you see, and what does it say about the Law of Large Numbers?</li>
+<li>The Cauchy distribution reappears in <a href="06-metropolis.html" class="quarto-xref"><span>Chapter 6</span></a> as a prior. Would a Monte Carlo estimate of the <em>median</em> of your draws behave better than the mean? Try it.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.8 (The inhibition function)</strong> Return to the stop-signal race model of the chapter. The stop-signal delay was fixed at 300 ms. In the experiment, it varied from trial to trial.</p>
+<ol type="a">
+<li>Write a function <code>p_stop(ssd, N_races = 100000, stop_mean = 179)</code> that returns the Monte Carlo estimate of the probability of stopping for a given delay, together with its standard error.</li>
+<li>Evaluate it for delays from 0 to 500 ms in steps of 50 ms and plot the probability of successful stopping. The inhibition function is often plotted instead as the complementary probability of responding, so label your vertical axis explicitly.</li>
+<li>Change the mean of the Normal component of the stop duration from 179 ms to 279 ms, keeping its standard deviation and Exponential component unchanged. Redraw the curve. Describe in words what a slower stop process does to the inhibition function.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.9 (Rejection sampling with a better envelope)</strong> Consider the target <span class="math inline">\(h(\pi)=\pi^{22}(1-\pi)^{8}\)</span> on <span class="math inline">\([0,1]\)</span>, the kernel of the <span class="math inline">\(\text{Beta}(23,9)\)</span> posterior of <a href="#sec-joint-draws" class="quarto-xref"><span>Section 2.5</span></a>. A rejection sampler with a uniform proposal and <span class="math inline">\(M=h(22/30)\)</span>, the maximum of <span class="math inline">\(h\)</span>, wastes about four of every five proposals.</p>
+<ol type="a">
+<li>Use a <span class="math inline">\(\text{Beta}(2, 2)\)</span> proposal instead. Find the smallest valid <span class="math inline">\(M\)</span> numerically with <code>optimize()</code> applied to the ratio <span class="math inline">\(h(\pi)/q(\pi)\)</span>, and run the sampler.</li>
+<li>Report the acceptance rate and compare the histogram of the accepted draws with the <span class="math inline">\(\text{Beta}(23, 9)\)</span> density.</li>
+<li>Try a <span class="math inline">\(\text{Beta}(19, 7)\)</span> proposal. What acceptance rate do you get, and why is it so much better? What would happen with a <span class="math inline">\(\text{Beta}(29, 5)\)</span> proposal, whose left tail near zero is thinner than the target’s? Examine the limiting ratio as <span class="math inline">\(\pi\to0\)</span>. A numerical maximum on a finite search interval is not a proof of a valid envelope.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.10 (The next twenty trains)</strong> After her two weeks, Sara’s posterior is <span class="math inline">\(\pi\sim\text{Beta}(23,9)\)</span>. In the two weeks that follow, she takes another twenty trains.</p>
+<ol type="a">
+<li>Use composition sampling to generate 100,000 pairs of an on-time probability and a count for these twenty trains.</li>
+<li>Estimate the probability that at least sixteen of these trains are on time, with its Monte Carlo standard error. Compare it with <code>pbinom(15, 20, 23/32, lower.tail = FALSE)</code>, which fixes the on-time probability at its posterior mean. Explain why the two probabilities differ.</li>
+<li>Among the simulations in which all twenty trains are on time, what is the mean on-time probability? Explain why it is larger than the posterior mean <span class="math inline">\(23/32\)</span>.</li>
+</ol>
+</div>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.11 (When does the interval cover?)</strong> The interval of an estimate plus and minus two standard errors relies on the Central Limit Theorem. Study it for a small probability, <span class="math inline">\(p=P(Z&gt;3)\)</span> for a standard Normal variable <span class="math inline">\(Z\)</span>, whose true value is <code>pnorm(3, lower.tail = FALSE)</code>.</p>
+<ol type="a">
+<li>Write a function that draws <span class="math inline">\(N\)</span> standard Normal values, estimates <span class="math inline">\(p\)</span> by the proportion of values above 3, and returns the estimate, its standard error, and whether the interval contains the true value.</li>
+<li>Run the function 1,000 times for each of <span class="math inline">\(N=100\)</span>, <span class="math inline">\(1{,}000\)</span>, <span class="math inline">\(10{,}000\)</span>, and <span class="math inline">\(100{,}000\)</span>, and report the proportion of intervals that contain the true value.</li>
+<li>For <span class="math inline">\(N=100\)</span>, which estimate and which standard error occur in most runs? Use this to explain the coverage you found, and say what it implies for estimating the probability of a rare event.</li>
+</ol>
+</div>
+</section>
+<section id="applied-exercises" class="level3" data-number="2.8.3">
+<h3 data-number="2.8.3" class="anchored" data-anchor-id="applied-exercises"><span class="header-section-number">2.8.3</span> Applied exercises</h3>
+<div class="exercise bookgraybox">
+<p><strong>Exercise 2.12 (Believing in ghosts)</strong> The <code>pulse_of_the_nation</code> data in the <code>bayesrules</code> package record, for 1,000 American adults, whether they believe in ghosts (the <code>ghosts</code> variable). Let <span class="math inline">\(\pi\)</span> be the population proportion who do, with prior <span class="math inline">\(\pi \sim \text{Beta}(2, 4)\)</span>.</p>
+<ol type="a">
+<li>Load <code>data("pulse_of_the_nation", package = "bayesrules")</code> and inspect <code>table(pulse_of_the_nation$ghosts, useNA = "ifany")</code> before coding the response. Keep respondents with a recorded yes/no answer, and document which value denotes belief. Take the first 30 eligible respondents as your data and count how many believe in ghosts. Draw 100,000 pairs by composition sampling and retain the matching pairs to approximate the posterior of <span class="math inline">\(\pi\)</span>. Report the number of retained draws, the posterior mean, and a 95% interval, and compare them with the exact Beta posterior.</li>
+<li>Now use all eligible respondents, reporting their actual number rather than assuming there are 1,000 complete responses. How many of 100,000 simulated pairs match the observed count? Under a <span class="math inline">\(\text{Beta}(a,b)\)</span> prior, the marginal probability of <span class="math inline">\(y\)</span> believers among <span class="math inline">\(n\)</span> respondents is <span class="math inline">\(f(y)=\binom{n}{y}B(a+y,\,b+n-y)/B(a,b)\)</span>, where <span class="math inline">\(B\)</span> is the Beta function. Use it to predict this number before you run the simulation. In R, <code>lchoose()</code> and <code>lbeta()</code> give the logarithms of the Binomial coefficient and the Beta function.</li>
+<li>Sample the posterior for the full data by rejection sampling instead, with a uniform proposal and <span class="math inline">\(M\)</span> equal to the maximum of the posterior kernel. Report the acceptance rate. Compare the retained sample sizes and Monte Carlo standard errors for the posterior mean. Explain the difference in efficiency and what the methods have in common. A low acceptance rate does not invalidate the retained draws. Compute the kernel and acceptance comparison on the log scale to avoid underflow.</li>
+</ol>
+</div>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" data-line-spacing="2" role="list" style="display: none">
+<div id="ref-bissett2011balancing" class="csl-entry" role="listitem">
+Bissett, P. G., &amp; Logan, G. D. (2011). Balancing cognitive demands: Control adjustments in the stop-signal paradigm. <em>Journal of Experimental Psychology: Learning, Memory, and Cognition</em>, <em>37</em>(2), 392–404. <a href="https://doi.org/10.1037/a0021800">https://doi.org/10.1037/a0021800</a>
+</div>
+<div id="ref-devroye1986nonuniform" class="csl-entry" role="listitem">
+Devroye, L. (1986). <em>Non-uniform random variate generation</em>. Springer-Verlag. <a href="https://doi.org/10.1007/978-1-4613-8643-8">https://doi.org/10.1007/978-1-4613-8643-8</a>
+</div>
+<div id="ref-hanada2022mcmc" class="csl-entry" role="listitem">
+Hanada, M., &amp; Matsuura, S. (2022). <em><span>MCMC</span> from scratch: A practical introduction to <span>Markov</span> chain <span>Monte Carlo</span></em>. Springer.
+</div>
+<div id="ref-johnson2022bayes" class="csl-entry" role="listitem">
+Johnson, A. A., Ott, M. Q., &amp; Dogucu, M. (2022). <em>Bayes rules! <span>A</span>n introduction to applied <span>B</span>ayesian modeling</em>. CRC Press.
+</div>
+<div id="ref-lehmer1951mathematical" class="csl-entry" role="listitem">
+Lehmer, D. H. (1951). Mathematical methods in large-scale computing units. <em>Proceedings of a Second Symposium on Large-Scale Digital Calculating Machinery</em>, 141–146.
+</div>
+<div id="ref-logan1984" class="csl-entry" role="listitem">
+Logan, G. D., &amp; Cowan, W. B. (1984). On the ability to inhibit thought and action: A theory of an act of control. <em>Psychological Review</em>, <em>91</em>(3), 295–327. <a href="https://doi.org/10.1037/0033-295X.91.3.295">https://doi.org/10.1037/0033-295X.91.3.295</a>
+</div>
+<div id="ref-matsumoto1998mersenne" class="csl-entry" role="listitem">
+Matsumoto, M., &amp; Nishimura, T. (1998). Mersenne <span>T</span>wister: A 623-dimensionally equidistributed uniform pseudo-random number generator. <em>ACM Transactions on Modeling and Computer Simulation</em>, <em>8</em>(1), 3–30.
+</div>
+<div id="ref-matzke2013bayesian" class="csl-entry" role="listitem">
+Matzke, D., Dolan, C. V., Logan, G. D., Brown, S. D., &amp; Wagenmakers, E.-J. (2013). Bayesian parametric estimation of stop-signal reaction time distributions. <em>Journal of Experimental Psychology: General</em>, <em>142</em>(4), 1047–1073. <a href="https://doi.org/10.1037/a0030543">https://doi.org/10.1037/a0030543</a>
+</div>
+<div id="ref-matzke2013beests" class="csl-entry" role="listitem">
+Matzke, D., Love, J., Wiecki, T. V., Brown, S. D., Logan, G. D., &amp; Wagenmakers, E.-J. (2013). Release the <span>BEESTS</span>: <span>B</span>ayesian estimation of ex-<span>G</span>aussian stop-signal reaction time distributions. <em>Frontiers in Psychology</em>, <em>4</em>, 918. <a href="https://doi.org/10.3389/fpsyg.2013.00918">https://doi.org/10.3389/fpsyg.2013.00918</a>
+</div>
+<div id="ref-rotenberg1960new" class="csl-entry" role="listitem">
+Rotenberg, A. (1960). A new pseudo-random number generator. <em>Journal of the ACM</em>, <em>7</em>(1), 75–77. <a href="https://doi.org/10.1145/321008.321019">https://doi.org/10.1145/321008.321019</a>
+</div>
+<div id="ref-rubin1984bayesianly" class="csl-entry" role="listitem">
+Rubin, D. B. (1984). Bayesianly justifiable and relevant frequency calculations for the applied statistician. <em>The Annals of Statistics</em>, <em>12</em>(4), 1151–1172. <a href="https://doi.org/10.1214/aos/1176346785">https://doi.org/10.1214/aos/1176346785</a>
+</div>
+<div id="ref-tanner1993tools" class="csl-entry" role="listitem">
+Tanner, M. A. (1993). <em>Tools for statistical inference: Methods for the exploration of posterior distributions and likelihood functions</em> (2nd ed.). Springer-Verlag. <a href="https://doi.org/10.1007/978-1-4684-0192-9">https://doi.org/10.1007/978-1-4684-0192-9</a>
+</div>
+<div id="ref-thomson1958modified" class="csl-entry" role="listitem">
+Thomson, W. E. (1958). A modified congruence method of generating pseudo-random numbers. <em>The Computer Journal</em>, <em>1</em>(2), 83. <a href="https://doi.org/10.1093/comjnl/1.2.83">https://doi.org/10.1093/comjnl/1.2.83</a>
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<!-- Version switcher: a dropdown in the sidebar header, built from versions.json
+     at the site root. Every published version of the book lives in its own
+     folder on the gh-pages branch (latest release at the root, the development
+     build under dev/, older releases under v<version>/). When the file is missing,
+     as in a local preview, no dropdown is shown. Adapted from the bgms site. -->
+<style>
+.book-version { margin: 0.4em 0 0 0; position: relative; font-size: 0.85rem; }
+.book-version > button {
+  background: none; border: 1px solid var(--bayespurple); border-radius: 4px;
+  color: var(--bayespurple); padding: 0.1em 0.6em; cursor: pointer; font: inherit;
+}
+.book-version > button::after { content: " \25BE"; }
+.book-version ul {
+  display: none; position: absolute; left: 0; z-index: 1000; min-width: 14em;
+  margin: 0.2em 0 0 0; padding: 0.3em 0; list-style: none; background: white;
+  border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.book-version.open ul { display: block; }
+.book-version li a {
+  display: flex; justify-content: space-between; gap: 1em; padding: 0.25em 0.8em;
+  color: #222; text-decoration: none;
+}
+.book-version li a:hover { background: var(--quizgray); }
+.book-version li a.active { font-weight: bold; }
+.book-version .book-version-kind { color: #777; font-size: 0.8em; }
+</style>
+<script>
+  // Move the chapter's table of contents from the bottom of the sidebar to
+  // right under the chapter's own entry, as on the Bayes Rules! site.
+  document.addEventListener("DOMContentLoaded", function () {
+    const toc = document.querySelector("#quarto-sidebar #TOC");
+    const current = document.querySelector("#quarto-sidebar .sidebar-item a.active");
+    if (toc && current) {
+      const item = current.closest(".sidebar-item");
+      if (item) item.append(toc);
+    }
+  });
+</script>
+<script>
+(function () {
+  const header = document.querySelector("#quarto-sidebar .sidebar-header");
+  if (!header) return;
+
+  // Where this build's own root is: /computational-methods-book/, .../dev/, .../v0.1/
+  const offset = document.querySelector('meta[name="quarto:offset"]');
+  let buildBase;
+  if (offset) {
+    buildBase = new URL(offset.content, window.location.href).pathname;
+  } else {
+    const lib = document.querySelector('link[href*="site_libs/"]');
+    if (!lib) return;
+    buildBase = new URL(lib.getAttribute("href").split("site_libs/")[0], window.location.href).pathname;
+  }
+  const parentOf = (path) => path.replace(/[^/]+\/$/, "");
+
+  const readJson = async (url) => {
+    try {
+      const response = await fetch(url, { cache: "no-cache" });
+      return response.ok ? await response.json() : null;
+    } catch (e) { return null; }
+  };
+  const exists = async (url) => {
+    try { return (await fetch(url, { method: "HEAD" })).ok; } catch (e) { return false; }
+  };
+
+  const label = (entry) => entry.kind === "release" ? "Version " + entry.version : "Development version";
+
+  const render = (siteRoot, entries, current) => {
+    const pagePath = window.location.pathname.slice(buildBase.length);
+    const box = document.createElement("div");
+    box.className = "book-version";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("aria-haspopup", "true");
+    button.setAttribute("aria-expanded", "false");
+    button.title = "Switch to another version of the book";
+    button.textContent = label(current);
+    const menu = document.createElement("ul");
+    entries.forEach(entry => {
+      const li = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = entry === current ? "active" : "";
+      link.href = siteRoot + entry.dir;
+      const name = document.createElement("span");
+      name.textContent = label(entry);
+      const kind = document.createElement("span");
+      kind.className = "book-version-kind";
+      kind.textContent = entry.kind === "release" ? "release" : "in preparation";
+      link.append(name, kind);
+      // Stay on the same page when that version has it; otherwise go to its welcome page.
+      link.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const home = siteRoot + entry.dir;
+        if (!pagePath) { window.location.href = home; return; }
+        const target = home + pagePath;
+        window.location.href = (await exists(target)) ? target + window.location.hash : home;
+      });
+      li.appendChild(link);
+      menu.appendChild(li);
+    });
+    const close = () => { box.classList.remove("open"); button.setAttribute("aria-expanded", "false"); };
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const open = box.classList.toggle("open");
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", (event) => { if (!box.contains(event.target)) close(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    box.append(button, menu);
+    header.appendChild(box);
+  };
+
+  (async function () {
+    // versions.json lives at the site root; a build one folder down finds it one level up.
+    let base = buildBase;
+    let index = await readJson(base + "versions.json");
+    if (!index) {
+      const up = parentOf(buildBase);
+      if (!up || up === buildBase) return;
+      base = up;
+      index = await readJson(base + "versions.json");
+    }
+    if (!index || typeof index.root !== "string" || !Array.isArray(index.versions)) return;
+    const siteRoot = index.root;
+    // Readers only see released versions; the development build (our staging
+    // area) lists itself only when you are already on it.
+    const onDevelopment = buildBase.slice(siteRoot.length) === "dev/";
+    const entries = index.versions
+      .filter(entry => typeof entry.path === "string" && entry.path.startsWith(siteRoot))
+      .filter(entry => entry.kind === "release" || onDevelopment)
+      .map(entry => ({ version: entry.version, kind: entry.kind, dir: entry.path.slice(siteRoot.length) }));
+    if (entries.length === 0) return;
+    const current = entries.find(entry => entry.dir === buildBase.slice(siteRoot.length));
+    if (!current) return;
+    render(siteRoot, entries, current);
+  })();
+})();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/maartenmarsman\.github\.io\/computational-methods-book\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../chapters/01-probability.html" class="pagination-link" aria-label="Probability">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Probability</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../chapters/03-bayesian-inference-recap.html" class="pagination-link" aria-label="Bayesian Inference, Revisited">
+        <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Bayesian Inference, Revisited</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Stochastic Simulation for Bayesian Modeling in Psychology, Maarten Marsman and Lourens Waldorp.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/MaartenMarsman/computational-methods-book/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+<p>Published with <a href="https://quarto.org">Quarto</a>.</p>
+</div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
