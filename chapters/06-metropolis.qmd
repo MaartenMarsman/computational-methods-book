@@ -308,7 +308,17 @@ c(mean = mu_n, sd = sqrt(tau2_n),
   lower = qnorm(0.025, mu_n, sqrt(tau2_n)), upper = qnorm(0.975, mu_n, sqrt(tau2_n)))
 ```
 
-As discussed in @sec-diagnostics, the starting value can influence the early iterations of a Markov chain. Our chain starts at five hours, well below the region where most posterior probability lies, and needs time to reach that region. We therefore discard the first $500$ iterations before computing the histogram and posterior summaries. This is more than enough for our example, but reaching the posterior region does not guarantee that the chain has explored it adequately. Moreover, the remaining draws are dependent, so we still need to assess their precision using the effective sample size (ESS) and Monte Carlo standard error (MCSE).
+As discussed in @sec-diagnostics, the starting value can influence the early iterations of a Markov chain. Our chain starts at five hours, well below the region where most posterior probability lies, and needs time to reach that region. We therefore discard the first $500$ iterations before computing the histogram and posterior summaries. This is more than enough for our example, but reaching the posterior region does not guarantee that the chain has explored it adequately.
+
+The 9,500 remaining draws are dependent, so estimates from them are less precise than estimates from 9,500 independent draws. As in @sec-diagnostics, we compute the effective sample size (ESS) and the Monte Carlo standard error (MCSE) of the posterior mean and of the two interval endpoints.
+
+```{r}
+ess_basic(draws$theta)
+mcse_mean(draws$theta)
+mcse_quantile(draws$theta, probs = c(0.025, 0.975))
+```
+
+The effective sample size is `r format(round(ess_basic(draws$theta)), big.mark = ",")`. The MCSE of the posterior mean is `r sprintf("%.3f", mcse_mean(draws$theta))`, and the MCSEs of the interval endpoints are `r sprintf("%.3f", mcse_quantile(draws$theta, probs = 0.025))` and `r sprintf("%.3f", mcse_quantile(draws$theta, probs = 0.975))`. Each of these three estimates differs from its exact value by less than its MCSE.
 
 ## Why the Metropolis algorithm works
 
@@ -451,13 +461,32 @@ log_posterior_cauchy <- function(mu, y = sleep_hours) {
 
 Notice that `dcauchy()` uses different argument names than `dnorm()`.
 
-We can now use our `metropolis` function to sample from the posterior distribution under the Cauchy prior by passing `log_posterior_cauchy` as the target function. We run the algorithm for $T = 10,000$ iterations, starting at $\mu^{(0)} = 6.7$ with a step size of $c = 0.5$:
+We can now use our `metropolis` function to sample from the posterior distribution under the Cauchy prior by passing `log_posterior_cauchy` as the target function. We no longer have a closed-form posterior to compare the draws with, so we rely on the diagnostics of @sec-diagnostics. The $\widehat{R}$ diagnostic compares several chains. We therefore run four chains of $T = 10,000$ iterations from the starting values $5$, $6$, $7.5$, and $8.5$, each with a step size of $c = 0.5$:
 
 ```{r}
 set.seed(1953)
-fit_cauchy <- metropolis(log_posterior_cauchy, init = 6.7, n_iter = 10000, step_size = 0.5)
-fit_cauchy$accept_rate
+inits <- c(5, 6, 7.5, 8.5)
+fits_cauchy <- map(inits, \(init) metropolis(log_posterior_cauchy, init = init,
+                                             n_iter = 10000, step_size = 0.5))
+map_dbl(fits_cauchy, "accept_rate")
 ```
+
+All four acceptance rates round to $0.44$. We discard the first $500$ iterations of each chain and store the remaining draws in a matrix with one column per chain. From this matrix, we compute the split $\widehat{R}$ and the effective sample size.
+
+```{r}
+mu_chains <- sapply(fits_cauchy, \(fit) fit$draws$theta[501:10000])
+c(rhat = rhat_basic(mu_chains, split = TRUE), ess = ess_basic(mu_chains))
+```
+
+The value of $\widehat{R}$ is below $1.01$, and the effective sample size is `r format(round(ess_basic(mu_chains)), big.mark = ",")` for the 38,000 draws. We summarize the draws with the posterior mean and its MCSE, the posterior standard deviation, and the central 95% credible interval with the MCSE of each endpoint.
+
+```{r}
+c(mean = mean(mu_chains), mcse_mean = mcse_mean(mu_chains), sd = sd(mu_chains))
+quantile(mu_chains, probs = c(0.025, 0.975))
+mcse_quantile(mu_chains, probs = c(0.025, 0.975))
+```
+
+The estimated posterior mean under the Cauchy prior is `r sprintf("%.3f", mean(mu_chains))` hours, with an MCSE of `r sprintf("%.3f", mcse_mean(mu_chains))`, and the estimated posterior standard deviation is `r sprintf("%.3f", sd(mu_chains))`. The 95% credible interval runs from `r sprintf("%.2f", quantile(mu_chains, 0.025))` to `r sprintf("%.2f", quantile(mu_chains, 0.975))` hours, and the MCSEs of its endpoints are `r sprintf("%.3f", mcse_quantile(mu_chains, probs = 0.025))` and `r sprintf("%.3f", mcse_quantile(mu_chains, probs = 0.975))`. Under the Normal prior, the posterior mean is `r sprintf("%.3f", mu_n)` and the posterior standard deviation is `r sprintf("%.3f", sqrt(tau2_n))`.
 
 The histogram in @fig-cauchy-posterior compares the posterior draws under the Cauchy prior with the exact posterior density under the Normal prior. Despite the substantial differences in their tails, the two priors yield similar posterior distributions for these data.
 
@@ -466,8 +495,7 @@ The histogram in @fig-cauchy-posterior compares the posterior draws under the Ca
 #| echo: false
 #| fig-cap: "Posterior distributions for the mean hours of sleep under the Normal prior (exact, purple line) and the Cauchy prior (Metropolis draws, histogram). The two posteriors nearly coincide, indicating that the data have a strong influence relative to the choice of prior distribution. The dashed line marks the sample mean."
 #| fig-height: 3
-fit_cauchy$draws |>
-  filter(iteration > 500) |>
+tibble(theta = as.vector(mu_chains)) |>
   ggplot(aes(theta)) +
   geom_histogram(aes(y = after_stat(density)), bins = 40, fill = "#ECECEC", color = "white") +
   stat_function(fun = dnorm, args = list(mean = mu_n, sd = sqrt(tau2_n)),
@@ -597,14 +625,14 @@ ggplot(acf_df, aes(lag, acf)) +
   labs(x = "Lag", y = "Autocorrelation")
 ```
 
-We can assess the precision of the posterior mean estimates by computing the **effective sample size (ESS)**, which expresses how many independent draws would provide the same precision as the correlated draws from the Markov chain. For the three chains, we obtain:
+We compute the effective sample size of each of the three chains:
 
 ```{r}
 tibble(step_size = step_sizes,
        ess = map_dbl(fits, \(f) ess_basic(f$draws$theta)))
 ```
 
-The middle chain is therefore worth roughly `r round(ess_basic(fits[[2]]$draws$theta) / max(ess_basic(fits[[1]]$draws$theta), ess_basic(fits[[3]]$draws$theta)))` times as many independent draws as the better of the other two, despite using the same number of iterations.
+The middle chain is worth roughly `r round(ess_basic(fits[[2]]$draws$theta) / max(ess_basic(fits[[1]]$draws$theta), ess_basic(fits[[3]]$draws$theta)))` times as many independent draws as the better of the other two, despite using the same number of iterations.
 
 ### The optimal step size
 
@@ -834,7 +862,7 @@ by_dim |>
 
 @fig-dimension shows that increasing the number of parameters reduces both the acceptance rate and the effective sample size, even though the target parameters are independent. The reason lies in the acceptance rule we introduced earlier, in which the entire proposed vector is accepted or rejected at once. As more parameters change together, their combined effect can produce a low target density, even when the proposed change in each parameter is modest.
 
-We have seen that step size is crucial for efficient sampling. In higher dimensions, it becomes even more important to choose it carefully. For targets with independent standard Normal coordinates, optimal-scaling theory shows that as the dimension $d$ tends to infinity, the optimal step size approaches $c\approx2.38/\sqrt d$, with an acceptance rate approaching $0.234$ [@roberts1997weak]. Thus, the step size should decrease as the number of parameters increases. However, smaller steps also mean that the chain moves less in each dimension, making efficient exploration increasingly difficult. The appropriate step size also depends on the scale and dependence of the target parameters, so this is not a universal rule. More advanced algorithms address these difficulties by tuning the step size automatically (@sec-adaptive-metropolis), shaping proposals to the target (@sec-metropolis-hastings), updating parameters separately (@sec-gibbs and Chapter 10 (Metropolis-within-Gibbs)), or using gradients to guide their movement (Chapter 13 (Hamiltonian Monte Carlo)).
+We have seen that step size is crucial for efficient sampling. In higher dimensions, it becomes even more important to choose it carefully. For targets with independent standard Normal coordinates, optimal-scaling theory shows that as the dimension $d$ tends to infinity, the optimal step size approaches $c\approx2.38/\sqrt d$, with an acceptance rate approaching $0.234$ [@roberts1997weak]. Thus, the step size should decrease as the number of parameters increases. However, smaller steps also mean that the chain moves less in each dimension, making efficient exploration increasingly difficult. The appropriate step size also depends on the scale and dependence of the target parameters, so this is not a universal rule. More advanced algorithms address these difficulties by tuning the step size automatically (@sec-adaptive-metropolis), shaping proposals to the target (@sec-metropolis-hastings), updating parameters separately (@sec-gibbs and @sec-mwg), or using gradients to guide their movement (Chapter 13 (Hamiltonian Monte Carlo)).
 
 ## Chapter summary
 
@@ -844,7 +872,7 @@ In this chapter, you built the Metropolis algorithm from scratch and learned why
 - The normalizing constant cancels in the ratio $r$, so the algorithm only requires the **unnormalized posterior density** $f(y \mid \theta) f(\theta)$. Working with log densities makes the computation numerically more stable.
 - With a symmetric proposal, the Metropolis acceptance rule satisfies **detailed balance**, making the target distribution stationary. We also argued that the chains considered in this chapter are irreducible and aperiodic, which ensures convergence to the target distribution. Thus, for the Normal random-walk proposals used here, every fixed positive step size gives the same stationary distribution, although reaching it may take a very long time.
 - The **efficiency** of the chain depends on the step size $c$ and the shape of the target distribution. Small steps produce slow movement, whereas excessively large steps lead to frequent rejections. Both can result in highly autocorrelated draws. We can **tune the step size** by examining trace plots, effective sample size (ESS), and acceptance rates. Rates around 0.4–0.5 for one approximately Normal parameter and around 0.25 for many similarly scaled parameters updated together are useful starting points.
-- The Metropolis algorithm also extends to **multidimensional target distributions**, but proposing independent Normal changes to all parameters at once can become inefficient as the number of parameters grows or when they are strongly correlated. @sec-adaptive-metropolis, @sec-metropolis-hastings, @sec-gibbs, Chapter 10 (Metropolis-within-Gibbs), and Chapter 13 (Hamiltonian Monte Carlo) introduce methods for improving exploration.
+- The Metropolis algorithm also extends to **multidimensional target distributions**, but proposing independent Normal changes to all parameters at once can become inefficient as the number of parameters grows or when they are strongly correlated. @sec-adaptive-metropolis, @sec-metropolis-hastings, @sec-gibbs, @sec-mwg, and Chapter 13 (Hamiltonian Monte Carlo) introduce methods for improving exploration.
 
 ## Quiz answers
 

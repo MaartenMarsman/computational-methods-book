@@ -106,50 +106,24 @@ metropolis_hastings <- function(log_target, init, n_iter, propose, log_q, ...) {
   )
 }
 
-# --- Chapter 10: Metropolis-within-Gibbs with per-parameter adaptive step sizes ---
-mwg <- function(log_target, init, n_iter, step_size = 1, target_accept = 0.44, eta = 0.7,
-                n_adapt = floor(n_iter / 2), step_range = c(1e-6, 1e6),
-                gibbs_step = NULL, metropolis_index = seq_along(init), ...) {
-  d <- length(init)
-  m <- length(metropolis_index)
-  draws <- matrix(NA_real_, nrow = n_iter, ncol = d)
-  accepted <- matrix(FALSE, nrow = n_iter, ncol = m)
-  current <- init
-  current_lp <- log_target(current, ...)
-  log_c <- rep(log(step_size), length.out = m)
-
-  for (t in seq_len(n_iter)) {
-    if (!is.null(gibbs_step)) {                              # Gibbs steps
-      current <- gibbs_step(current, ...)
-      current_lp <- log_target(current, ...)
-    }
-    for (k in seq_len(m)) {                                  # Metropolis step for parameter j
-      j <- metropolis_index[k]
-      proposal <- current
-      proposal[j] <- rnorm(1, mean = current[j], sd = exp(log_c[k]))   # 1. propose
-      proposal_lp <- log_target(proposal, ...)
-      log_r <- proposal_lp - current_lp                      # 2. compare
-      if (log(runif(1)) < log_r) {                           # 3. accept ...
-        current <- proposal
-        current_lp <- proposal_lp
-        accepted[t, k] <- TRUE
-      }                                                      # ... or stay
-      if (t <= n_adapt) {                                    # 4. Robbins-Monro update
-        alpha_t <- exp(min(0, log_r))                        #    alpha_t = min(1, r)
-        log_c[k] <- log_c[k] + t^(-eta) * (alpha_t - target_accept)
-        log_c[k] <- min(max(log_c[k], log(step_range[1])), log(step_range[2]))
-      }
-    }
-    draws[t, ] <- current                                    # record
+# --- Chapter 10: one adaptive Metropolis step for one parameter ------------------
+# Not a sampler: the Gibbs sampler of a model calls it for every parameter whose full
+# conditional cannot be drawn from (gibbs_logistic() and
+# gibbs_lasso() in Chapter 10).
+adaptive_metropolis_step <- function(current, log_conditional, step_size, t, n_adapt,
+                                     target_accept = 0.44, eta = 0.7,
+                                     step_range = c(1e-6, 1e6)) {
+  proposal <- rnorm(1, mean = current, sd = step_size)             # 1. propose
+  log_r <- log_conditional(proposal) - log_conditional(current)    # 2. compare
+  accepted <- log(runif(1)) < log_r                                # 3. accept or stay
+  if (t <= n_adapt) {                                              # 4. Robbins-Monro update
+    alpha_t <- exp(min(0, log_r))                                  #    alpha_t = min(1, r)
+    log_c <- log(step_size) + t^(-eta) * (alpha_t - target_accept)
+    step_size <- exp(min(max(log_c, log(step_range[1])), log(step_range[2])))
   }
-
-  keep <- if (n_adapt < n_iter) (n_adapt + 1):n_iter else seq_len(n_iter)
-  colnames(draws) <- if (!is.null(names(init))) names(init) else paste0("theta_", seq_len(d))
-  list(
-    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
-    accept_rate = colMeans(accepted[keep, , drop = FALSE]),
-    step_size = exp(log_c)
-  )
+  list(value = if (accepted) proposal else current,
+       step_size = step_size,
+       accepted = accepted)
 }
 
 # --- Chapter 13: Hamiltonian Monte Carlo with the leapfrog integrator -----------

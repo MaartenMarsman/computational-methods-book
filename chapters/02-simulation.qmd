@@ -362,7 +362,7 @@ Uniform draws can also be transformed into draws from other distributions. For e
 
 ## Generating draws from a distribution
 
-So far, R has provided the draws we needed. In Bayesian analyses, however, the posterior distribution often does not belong to a familiar family with a built-in random generator. We therefore need methods to generate draws ourselves. In this section, we discuss four such methods. Inverse-transform sampling uses cumulative probabilities, transforming draws and combining draws use distributions we can already draw from, and rejection sampling uses the shape of a density. All four produce independent draws if their inputs are generated independently. For readers interested in how these methods work and how to extend them to other distributions, @devroye1986nonuniform provides a comprehensive treatment of random variate generation.
+So far, R has provided the draws we needed. In Bayesian analyses, however, the posterior distribution often does not belong to a familiar family that R has a function to draw from. We therefore need methods to generate draws ourselves. In this section, we discuss four such methods. Inverse-transform sampling uses cumulative probabilities, transforming draws and combining draws use distributions we can already draw from, and rejection sampling uses the shape of a density. All four produce independent draws if their inputs are generated independently. For readers interested in how these methods work and how to extend them to other distributions, @devroye1986nonuniform provides a comprehensive treatment of random variate generation.
 
 ### Inverse-transform sampling
 

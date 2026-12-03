@@ -33,6 +33,7 @@ PUBLIC_CHAPTERS = [
     "07-adaptive-metropolis.qmd",
     "08-metropolis-hastings.qmd",
     "09-gibbs-sampling.qmd",
+    "10-metropolis-within-gibbs.qmd",
 ]
 PUBLIC_APPENDICES = [
     "A-software-setup.qmd",
@@ -54,7 +55,6 @@ SHARED = [
 # Chapters that are not (yet) on the website. Update when a chapter goes online:
 # remove its entry here and add its file to PUBLIC_CHAPTERS and to _quarto.yml.
 ABSENT = {
-    "sec-mwg": "Chapter 10 (Metropolis-within-Gibbs)",
     "sec-variable-selection": "Chapter 11 (Bayesian Variable Selection)",
     "sec-model-averaging": "Chapter 12 (Bayesian Model Averaging)",
     "sec-hmc": "Chapter 13 (Hamiltonian Monte Carlo)",

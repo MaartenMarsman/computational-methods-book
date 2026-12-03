@@ -1,0 +1,719 @@
+# Metropolis-within-Gibbs {#sec-mwg}
+
+```{r}
+#| include: false
+source("R/_common.R")
+source("R/samplers.R")
+```
+
+<!-- SOURCES: Hanada & Matsuura §5.4 (combining algorithms); CM2 Lecture 4 (Metropolis-within-Gibbs, full-vector versus component-wise comparison); CM2 Lecture 7 (Bayesian lasso by adaptive Metropolis-within-Gibbs); Tierney (1994); Park & Casella (2008). Split off from the Gibbs chapter on 2 December 2026. The step-size adaptation of mwg() was aligned with adaptive_metropolis() of Chapter 7 on the same day (learning rate t^(-0.7), step-size bounds, acceptance rate reported after the freeze). 3 December 2026: the logistic regression on the ADHD data moved in from Exercise 10.4, and the last exercise is a Poisson regression (a section that sampled the ex-Gaussian model with Metropolis steps and compared it with the Gibbs sampler of Chapter 9 was written and removed the same day). Later that day the chapter was set up like Chapter 9: the algorithm and the allowed updates first, then one Gibbs sampler per model that calls adaptive_metropolis_step(). The general function mwg() was removed. -->
+
+The Gibbs sampler of @sec-gibbs breaks a complex multivariate sampling problem into a sequence of simpler, one-dimensional problems. Rather than updating all parameters at once, it updates one parameter at a time while holding the others fixed. The remaining challenge is to draw from each full conditional distribution. When these distributions have familiar forms, as in the previous chapter, Gibbs sampling is straightforward.
+
+Sometimes we cannot draw directly from a full conditional. The prior may not be conditionally conjugate, so that the full conditional is difficult to sample from. Or we may not have derived the full conditional. In either case, we can use the adaptive Metropolis sampler of @sec-adaptive-metropolis. It needs only the full conditional density up to a constant, and it tunes its own step size. We can therefore keep the Gibbs sampler's one-dimensional updates, with direct draws where they are available and adaptive Metropolis updates elsewhere. This combination is called **Metropolis-within-Gibbs**.
+
+In this chapter, we use the following packages:
+
+```{r}
+library(tidyverse)
+library(posterior)
+library(rstan)
+rstan_options(auto_write = TRUE)  # reuse compiled Stan models
+```
+
+::: {.bookbox title="Goals"}
+- State which updates a Gibbs sampler allows, and explain why a Metropolis step that targets a full conditional is one of them.
+- Explain why a Metropolis step needs the full conditional only up to a constant, and why the joint posterior density can be used in its place.
+- Write a sampler that draws from the full conditionals that are available and calls an adaptive Metropolis step for the other parameters.
+- Sample the posterior of a logistic regression, and check the draws with several chains, $\widehat{R}$, the effective sample size, the MCSE, and Stan.
+- Explain why the effective sample size of a Metropolis-within-Gibbs sampler is smaller than the number of draws.
+- Sample the posterior of a regression with Laplace priors, the Bayesian lasso, with Metropolis steps for the coefficients and a Gibbs step for the variance.
+- Compare component-wise and full-vector Metropolis as the number of parameters grows, in effective sample size and in cost per iteration.
+:::
+
+## The Metropolis-within-Gibbs sampler {#sec-mwg-sampler}
+
+In @sec-gibbs, each parameter was updated by drawing from its full conditional. But the argument that makes Gibbs sampling work does not require an exact draw. It requires each update to leave the joint target distribution invariant. A Metropolis step targeting the full conditional has this property too, so it can replace a Gibbs step without changing the stationary distribution of the sampler.
+
+A **Metropolis-within-Gibbs sampler** combines these two kinds of updates. Parameters with full conditionals that we can sample from directly receive Gibbs updates, and the others receive Metropolis updates. In this chapter, the Metropolis updates are those of the adaptive Metropolis algorithm of @sec-adaptive-metropolis.
+
+::: {.bookbox title="The Metropolis-within-Gibbs sampler"}
+Given a target density $f(\theta_1, \ldots, \theta_d)$ that we can evaluate up to a constant, a starting value $\boldsymbol{\theta}^{(0)}$, and a step size $c_j$ for every parameter updated by Metropolis. In each iteration, update $\theta_1, \ldots, \theta_d$ in turn, using the most recent values of the other parameters, denoted by $\boldsymbol{\theta}_{-j}$.
+
+- **Gibbs step.** If we can draw from the full conditional of $\theta_j$, set $\theta_j$ to a draw from $f(\theta_j \mid \boldsymbol{\theta}_{-j})$.
+- **Metropolis step.** Otherwise:
+    1. **Propose.** Draw $\theta_j^\star \sim \text{N}(\theta_j, c_j^2)$.
+    2. **Compare.** Compute $r = f(\theta_j^\star \mid \boldsymbol{\theta}_{-j}) / f(\theta_j \mid \boldsymbol{\theta}_{-j})$.
+    3. **Accept or reject.** If $r \geq 1$, set $\theta_j = \theta_j^\star$. Otherwise draw $u \sim \text{Unif}(0,1)$ and set $\theta_j = \theta_j^\star$ if $u < r$, and leave $\theta_j$ unchanged if not.
+
+After the last parameter has been updated, record the state as $\boldsymbol{\theta}^{(t+1)}$. Repeat for $t = 0, 1, 2, \ldots$. The Metropolis step sizes may be tuned using the adaptive procedure of @sec-adaptive-metropolis.
+:::
+
+The Metropolis step needs the full conditional only up to a constant. In @sec-gibbs, we saw that the full conditional of $\theta_j$ is proportional to the joint density as a function of $\theta_j$. Therefore,
+$$
+r = \frac{f(\theta_j^\star \mid \boldsymbol{\theta}_{-j})}{f(\theta_j \mid \boldsymbol{\theta}_{-j})} = \frac{f(\theta_j^\star, \boldsymbol{\theta}_{-j})}{f(\theta_j, \boldsymbol{\theta}_{-j})}.
+$$
+We can compute this ratio from the factors of the joint density that contain $\theta_j$, or from the joint density itself. We do not have to recognize the full conditional as a known distribution, or even derive its density separately.
+
+### Why Metropolis-within-Gibbs works
+
+The argument is the same as for the Gibbs sampler in @sec-gibbs. Every update must leave the joint target $f$ invariant, so that a complete cycle of updates also leaves $f$ invariant.
+
+Consider an update of $\theta_j$ that holds $\boldsymbol{\theta}_{-j}$ fixed. If the update leaves the full conditional $f(\theta_j \mid \boldsymbol{\theta}_{-j})$ invariant, it also leaves the joint distribution invariant, because
+$$
+f(\theta_j,\boldsymbol{\theta}_{-j})
+=
+f(\theta_j\mid\boldsymbol{\theta}_{-j})\,f(\boldsymbol{\theta}_{-j}).
+$$
+A Gibbs step does this by drawing directly from the full conditional. A Metropolis step does it by satisfying detailed balance with respect to the full conditional (@sec-detailed-balance).
+
+::: {.bookbox title="Updates that a Gibbs sampler allows"}
+An update of $\theta_j$ may use any method that leaves its full conditional $f(\theta_j \mid \boldsymbol{\theta}_{-j})$ invariant while holding the other parameters fixed. Three possibilities are:
+
+- **A Gibbs step.** Draw directly from the full conditional, using any of the methods of @sec-gibbs-step-needs.
+- **A Metropolis step.** Use a symmetric proposal for $\theta_j$, such as $\text{N}(\theta_j, c_j^2)$ with a fixed step size $c_j$, and the full conditional as the target.
+- **A Metropolis–Hastings step.** Use any proposal for $\theta_j$, with the full conditional as the target and the acceptance probability of @sec-metropolis-hastings.
+
+Different parameters may use different updates, provided each leaves the corresponding full conditional invariant.
+:::
+
+A single Metropolis step is sufficient for invariance. It does not have to be repeated until its draws have converged to the full conditional [@hanada2022mcmc, Section 5.4; @tierney1994markov]. As in @sec-gibbs, invariance is necessary but not sufficient for convergence. The conditions of @sec-markov-chains must also hold. When the Metropolis step sizes are adapted, the additional conditions for adaptive Metropolis sampling of @sec-adaptive-metropolis apply.
+
+::: {.quiz title="Quiz yourself!"}
+A colleague argues that, since the Metropolis step for $\theta_j$ is only *one* step, the chain never actually reaches the full conditional of $\theta_j$, and therefore Metropolis-within-Gibbs cannot have the right stationary distribution. What is wrong with the argument?
+:::
+
+### The adaptive Metropolis step {#sec-mwg-step}
+
+A Metropolis step for $\theta_j$ needs a step size $c_j$. A model with ten coefficients on different scales may therefore need ten different step sizes. Rather than choosing them by hand, we use the Robbins–Monro update of @sec-adaptive-metropolis. After the Metropolis step for parameter $j$ at iteration $t$, with acceptance probability $\alpha_t=\min\{1,r\}$, we update its log step size by
+$$
+\log c_j \leftarrow \log c_j + \gamma_t \left( \alpha_t - \alpha^\star \right), \qquad \gamma_t = t^{-0.7},
+$$
+where $\alpha^\star = 0.44$ is the target acceptance rate for a single-parameter update. Each parameter has its own step size, which is adapted using its own acceptance probabilities.
+
+During adaptation, the step size depends on earlier states of the chain, so the update is not a fixed Metropolis transition of the kind described in the previous section. As in @sec-adapt-or-stop, we therefore adapt during the first `n_adapt` iterations, then freeze the step sizes and retain only subsequent draws. After adaptation, every Metropolis step has a fixed step size.
+
+The function `adaptive_metropolis_step()` performs one such update for one parameter. Its arguments are the current parameter value, a function `log_conditional()` that evaluates the logarithm of its full conditional up to a constant, the current step size, the iteration number `t`, and the number of adaptation iterations `n_adapt`. The remaining arguments are those of `adaptive_metropolis()`. The function returns the updated parameter value, step size, and whether the proposal was accepted.
+
+```{r}
+adaptive_metropolis_step <- function(current, log_conditional, step_size, t, n_adapt,
+                                     target_accept = 0.44, eta = 0.7,
+                                     step_range = c(1e-6, 1e6)) {
+  proposal <- rnorm(1, mean = current, sd = step_size)             # 1. propose
+  log_r <- log_conditional(proposal) - log_conditional(current)    # 2. compare
+  accepted <- log(runif(1)) < log_r                                # 3. accept or stay
+  if (t <= n_adapt) {                                              # 4. Robbins-Monro update
+    alpha_t <- exp(min(0, log_r))                                  #    alpha_t = min(1, r)
+    log_c <- log(step_size) + t^(-eta) * (alpha_t - target_accept)
+    step_size <- exp(min(max(log_c, log(step_range[1])), log(step_range[2])))
+  }
+  list(value = if (accepted) proposal else current,
+       step_size = step_size,
+       accepted = accepted)
+}
+```
+
+The four numbered parts are the same as those of `adaptive_metropolis()`, applied to a single parameter. The function evaluates `log_conditional()` at the current value on every call because the full conditional of $\theta_j$ depends on the other parameters, whose values may have changed since the previous call.
+
+This function performs one update. It is not a sampler. As in @sec-gibbs, we write a sampler for each model, drawing directly from full conditionals when possible and calling `adaptive_metropolis_step()` for the remaining parameters. In the following sections, we do this for two models.
+
+## Logistic regression with one predictor {#sec-mwg-logistic}
+
+Our first model has two parameters, neither of which has a full conditional that we can draw from directly.
+
+The `ADHD` data in the `bgms` package contain symptom ratings for 355 children aged 6 to 8 years, 146 of whom have a diagnosis of ADHD [@silk2019network]. In a structured interview, a parent indicated for each of 18 symptoms whether it was present. We use two of these symptoms. The variable `distract` records whether the child is often easily distracted by extraneous stimuli, and `avoid` records whether the child often avoids, dislikes, or is reluctant to engage in tasks that require sustained mental effort.
+
+```{r}
+data("ADHD", package = "bgms")
+adhd <- as_tibble(ADHD)
+adhd |> count(avoid, distract)
+```
+
+Of the `r sum(adhd$avoid == 1)` children who avoid such tasks, `r sum(adhd$avoid == 1 & adhd$distract == 1)` are easily distracted. Of the other `r sum(adhd$avoid == 0)` children, `r sum(adhd$avoid == 0 & adhd$distract == 1)` are.
+
+To describe how the probability of being easily distracted depends on `avoid`, we use a **logistic regression**. We write $y_i$ for `distract` and $x_i$ for `avoid`, and the model is
+$$
+Y_i \mid \beta_0, \beta_1 \sim \text{Bernoulli}(\pi_i), \qquad \log\frac{\pi_i}{1-\pi_i} = \beta_0 + \beta_1 x_i,
+$$
+with independent $\text{N}(0, 2^2)$ priors on the two coefficients. We met a model of this form in @sec-bayes-recap, where we approximated its posterior on a grid. The coefficient $\beta_0$ is the log-odds of being easily distracted for a child with $x_i = 0$, and $\beta_1$ is the difference in log-odds between the two groups of children.
+
+### The full conditionals
+
+The likelihood of one child is $\pi_i^{y_i}(1-\pi_i)^{1-y_i}$. With $\pi_i = 1/(1 + e^{-(\beta_0+\beta_1 x_i)})$, its logarithm is $y_i(\beta_0+\beta_1 x_i) - \log(1 + e^{\beta_0+\beta_1 x_i})$. The joint posterior is therefore
+$$
+f(\beta_0, \beta_1 \mid y) \propto \exp\!\left\{ \sum_i \left[ y_i(\beta_0+\beta_1 x_i) - \log\!\left(1 + e^{\beta_0+\beta_1 x_i}\right) \right] - \frac{\beta_0^2 + \beta_1^2}{8} \right\}.
+$$
+To find the full conditional of $\beta_1$, we hold $\beta_0$ fixed and retain the terms of the exponent that contain $\beta_1$:
+$$
+f(\beta_1 \mid \beta_0, y) \propto \exp\!\left\{ \beta_1 \sum_i x_i y_i - \sum_i \log\!\left(1 + e^{\beta_0+\beta_1 x_i}\right) - \frac{\beta_1^2}{8} \right\}.
+$$
+The first and last terms together form a Normal kernel. But the middle term is not a polynomial in $\beta_1$, so the full conditional is not Normal or another distribution that R has a function to draw from. The other methods of @sec-gibbs-step-needs are not straightforward either. We have no quantile function for this density, and an envelope for rejection sampling that accepts a useful share of its proposals would have to be constructed again whenever $\beta_0$ changes. The same problem arises for $\beta_0$, whose full conditional is
+$$
+f(\beta_0 \mid \beta_1, y) \propto \exp\!\left\{ \beta_0 \sum_i y_i - \sum_i \log\!\left(1 + e^{\beta_0+\beta_1 x_i}\right) - \frac{\beta_0^2}{8} \right\}.
+$$
+
+Exercise 9.7 treated the probit version of this model, in which the Normal CDF replaces the logistic function, by adding a Normal unknown for every child. With the logistic function, that construction does not give Normal full conditionals.
+
+### The sampler
+
+We update both coefficients with adaptive Metropolis steps. The sampler follows the same Gibbs cycle as in @sec-gibbs, but replaces each direct full-conditional draw with a call to `adaptive_metropolis_step()`. The functions `log_conditional_0()` and `log_conditional_1()` evaluate the logarithms of the two full conditionals above, up to a constant. Each uses the current value of the other coefficient, including its most recent update. The sampler also returns the acceptance rate of each coefficient, computed from the iterations after adaptation, and the two frozen step sizes.
+
+```{r}
+gibbs_logistic <- function(init, n_iter, y, x, prior_sd = 2, step_size = c(1, 1),
+                           n_adapt = floor(n_iter / 2)) {
+  beta_0 <- init[1]
+  beta_1 <- init[2]
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = 2)
+  accepted <- matrix(FALSE, nrow = n_iter, ncol = 2)
+
+  log_conditional_0 <- function(value) {                     # log full conditional of beta_0
+    sum(y * value - log(1 + exp(value + beta_1 * x))) - value^2 / (2 * prior_sd^2)
+  }
+  log_conditional_1 <- function(value) {                     # log full conditional of beta_1
+    sum(x * y * value - log(1 + exp(beta_0 + value * x))) - value^2 / (2 * prior_sd^2)
+  }
+
+  for (t in seq_len(n_iter)) {
+    step <- adaptive_metropolis_step(beta_0, log_conditional_0,     # 1. update beta_0
+                                     step_size[1], t, n_adapt)
+    beta_0 <- step$value
+    step_size[1] <- step$step_size
+    accepted[t, 1] <- step$accepted
+
+    step <- adaptive_metropolis_step(beta_1, log_conditional_1,     # 2. update beta_1
+                                     step_size[2], t, n_adapt)
+    beta_1 <- step$value
+    step_size[2] <- step$step_size
+    accepted[t, 2] <- step$accepted
+
+    draws[t, ] <- c(beta_0, beta_1)                                 # record
+  }
+
+  keep <- if (n_adapt < n_iter) (n_adapt + 1):n_iter else seq_len(n_iter)
+  colnames(draws) <- c("beta_0", "beta_1")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = colMeans(accepted[keep, , drop = FALSE]),
+    step_size = step_size
+  )
+}
+```
+
+```{r}
+#| include: false
+# The log posterior of both coefficients, for the contours of the figure.
+log_posterior_adhd <- function(beta, y, x) {
+  eta <- beta[1] + beta[2] * x
+  sum(y * eta - log(1 + exp(eta))) +                 # log likelihood
+    sum(dnorm(beta, mean = 0, sd = 2, log = TRUE))   # log prior
+}
+# The posterior on a grid, for the contours of the figure, and the first iterations of the
+# two Metropolis steps with fixed step sizes, with every proposal recorded.
+path_grid <- expand_grid(beta_0 = seq(-2.2, 0, length.out = 200),
+                         beta_1 = seq(1.6, 5.2, length.out = 200)) |>
+  mutate(log_post = map2_dbl(beta_0, beta_1, \(b0, b1) {
+           log_posterior_adhd(c(b0, b1), y = adhd$distract, x = adhd$avoid)
+         }),
+         prob = exp(log_post - max(log_post)),
+         prob = prob / sum(prob))
+# The contour that encloses probability p is at the height below which the cells hold 1 - p.
+contour_height <- function(p) {
+  sorted <- sort(path_grid$prob, decreasing = TRUE)
+  sorted[which(cumsum(sorted) >= p)[1]]
+}
+set.seed(1953)
+path_steps <- local({
+  step <- c(0.3, 0.7)
+  current <- c(-0.3, 2.2)
+  current_lp <- log_posterior_adhd(current, y = adhd$distract, x = adhd$avoid)
+  rows <- list()
+  for (t in 1:15) {
+    for (j in 1:2) {
+      proposal <- current
+      proposal[j] <- rnorm(1, mean = current[j], sd = step[j])
+      proposal_lp <- log_posterior_adhd(proposal, y = adhd$distract, x = adhd$avoid)
+      accepted <- log(runif(1)) < proposal_lp - current_lp
+      rows[[length(rows) + 1]] <- tibble(iteration = t, coefficient = j,
+                                         from_0 = current[1], from_1 = current[2],
+                                         to_0 = proposal[1], to_1 = proposal[2], accepted = accepted)
+      if (accepted) {
+        current <- proposal
+        current_lp <- proposal_lp
+      }
+    }
+  }
+  bind_rows(rows)
+})
+```
+
+@fig-mwg-path shows the first 15 iterations of these two updates for a chain starting at $(-0.3, 2.2)$, away from the center of the posterior. For the figure, we fixed the step sizes at $c_0 = 0.3$ and $c_1 = 0.7$. Each iteration makes two proposals, first for $\beta_0$ and then for $\beta_1$. Only one coefficient changes at a time, so every proposal is drawn as a horizontal or a vertical segment, as the Gibbs updates were in @fig-gibbs-zigzag. Unlike a Gibbs update, a Metropolis proposal may be rejected. Of the 30 proposals in the figure, `r sum(path_steps$accepted)` were accepted. After a rejection, the coefficient retains its value and the next proposal is for the other coefficient.
+
+```{r}
+#| label: fig-mwg-path
+#| echo: false
+#| fig-cap: "The first 15 iterations of Metropolis steps for the two coefficients of the logistic regression, with step sizes 0.3 and 0.7, starting from the open circle. A proposal for $\\beta_0$ is a horizontal segment and a proposal for $\\beta_1$ is a vertical segment. Accepted proposals are purple segments ending in a dot, and rejected proposals are gray dashed segments ending in a cross. The contours enclose 50%, 90%, and 99% of the posterior probability."
+#| fig-height: 3.8
+ggplot() +
+  geom_contour(data = path_grid, aes(beta_0, beta_1, z = prob), color = "gray20", linewidth = 0.4,
+               breaks = map_dbl(c(0.5, 0.9, 0.99), contour_height)) +
+  geom_segment(data = filter(path_steps, !accepted),
+               aes(x = from_0, y = from_1, xend = to_0, yend = to_1),
+               color = "gray55", linetype = "dashed", linewidth = 0.35) +
+  geom_point(data = filter(path_steps, !accepted), aes(to_0, to_1),
+             shape = 4, color = "gray40", size = 1.8, stroke = 0.7) +
+  geom_segment(data = filter(path_steps, accepted),
+               aes(x = from_0, y = from_1, xend = to_0, yend = to_1),
+               color = "#552E6B", linewidth = 0.5) +
+  geom_point(data = filter(path_steps, accepted), aes(to_0, to_1), color = "#552E6B", size = 1.3) +
+  annotate("point", x = -0.3, y = 2.2, shape = 21, fill = "white", color = "#552E6B",
+           size = 2.4, stroke = 1) +
+  labs(x = expression(beta[0]), y = expression(beta[1]))
+```
+
+### Diagnostics
+
+The $\widehat{R}$ diagnostic of @sec-diagnostics compares several chains. We therefore run four chains of 10,000 iterations from different starting values, with both step sizes equal to one at the start.
+
+```{r}
+set.seed(1953)
+inits <- list(c(0, 0), c(-3, 0), c(2, 6), c(-3, 6))
+fits_adhd <- map(inits, \(init) {
+  gibbs_logistic(init = init, n_iter = 10000, y = adhd$distract, x = adhd$avoid)
+})
+map(fits_adhd, \(fit) {
+  tibble(step_size_0 = fit$step_size[1], step_size_1 = fit$step_size[2],
+         accept_rate_0 = fit$accept_rate[1], accept_rate_1 = fit$accept_rate[2])
+}) |>
+  list_rbind(names_to = "chain")
+```
+
+Each chain adapted its step sizes for the first 5,000 iterations and then froze them. All acceptance rates are close to the target of 0.44, and the four chains arrived at similar step sizes. Step sizes that differ much between chains would be a warning sign (@sec-adapt-or-stop). In every chain, the step size for $\beta_1$ is about twice the step size for $\beta_0$.
+
+We compute the split $\widehat{R}$ and the effective sample size from the draws made after adaptation. Each matrix has one column per chain.
+
+```{r}
+beta_0_chains <- sapply(fits_adhd, \(fit) fit$draws$beta_0[5001:10000])
+beta_1_chains <- sapply(fits_adhd, \(fit) fit$draws$beta_1[5001:10000])
+tibble(coefficient = c("beta_0", "beta_1"),
+       rhat = c(rhat_basic(beta_0_chains, split = TRUE),
+                rhat_basic(beta_1_chains, split = TRUE)),
+       ess = c(ess_basic(beta_0_chains), ess_basic(beta_1_chains)))
+```
+
+Both values of $\widehat{R}$ are below 1.01. The effective sample sizes are `r format(round(ess_basic(beta_0_chains)), big.mark = ",")` for $\beta_0$ and `r format(round(ess_basic(beta_1_chains)), big.mark = ",")` for $\beta_1$.
+
+```{r}
+#| include: false
+# Numbers quoted in the next paragraph: the effective sample sizes as fractions of the draws, the same
+# fraction for metropolis() on a standard Normal target, and the posterior correlation of the coefficients.
+ess_fraction <- c(ess_basic(beta_0_chains), ess_basic(beta_1_chains)) / length(beta_0_chains)
+set.seed(1953)
+fit_benchmark <- metropolis(\(theta) -0.5 * theta^2, init = 0, n_iter = 100000, step_size = 2.4)
+benchmark_fraction <- ess_basic(fit_benchmark$draws$theta) / 100000
+posterior_cor <- cor(as.vector(beta_0_chains), as.vector(beta_1_chains))
+```
+
+The effective sample sizes are `r round(100 * ess_fraction[1])`% and `r round(100 * ess_fraction[2])`% of the 20,000 draws. Two factors help explain why they are smaller than the number of draws. The first is the Metropolis step. Even with the optimal step size of @sec-metropolis, it rejects more than half of its proposals. In a run of `metropolis()` on a standard Normal target with a step size of $2.4$, the effective sample size was `r round(100 * benchmark_fraction)`% of the number of draws. The second reason is that the two coefficients are correlated in the posterior. The log-odds of the children with $x_i = 1$ is $\beta_0 + \beta_1$, so for these children a larger value of $\beta_0$ has to be offset by a smaller value of $\beta_1$. The correlation of the two coefficients in our draws is $`r sprintf("%.2f", posterior_cor)`$. A sampler that updates one coefficient at a time moves more slowly through a posterior with correlated parameters, as we saw for the Gibbs sampler in @sec-gibbs-mixing.
+
+::: {.quiz title="Quiz yourself!"}
+Suppose we write the model with the parameters $\gamma_0 = \beta_0$ and $\gamma_1 = \beta_0 + \beta_1$, the log-odds of being easily distracted in the two groups of children, and update $\gamma_0$ and $\gamma_1$ with one adaptive Metropolis step each. Would you expect the effective sample sizes to be larger than, smaller than, or the same as those above? Why?
+:::
+
+We summarize the 20,000 draws that the four chains made after adaptation. For each coefficient, we report the posterior mean, the MCSE of that mean (@sec-diagnostics), and the posterior standard deviation.
+
+```{r}
+summarize_chains <- function(chains) {       # chains: a matrix with one column per chain
+  tibble(mean = mean(chains), mcse = mcse_mean(chains), sd = sd(chains))
+}
+adhd_summary <- bind_rows(beta_0 = summarize_chains(beta_0_chains),
+                          beta_1 = summarize_chains(beta_1_chains), .id = "coefficient")
+adhd_summary
+```
+
+Each MCSE is less than 2% of the posterior standard deviation of its coefficient, so the posterior means are estimated with sufficient precision for our purposes.
+
+```{r}
+#| include: false
+# Frozen step size divided by posterior standard deviation: one row per coefficient, one column per chain.
+step_ratio <- sapply(fits_adhd, \(fit) fit$step_size) / adhd_summary$sd
+```
+
+The quantity $e^{\beta_1}$ is the ratio of the odds of being easily distracted in the two groups of children. Its posterior median is `r round(median(exp(beta_1_chains)))`, with an MCSE of `r sprintf("%.1f", as.numeric(mcse_quantile(exp(beta_1_chains), probs = 0.5)))`, so the odds are much larger for the children who avoid tasks that require sustained mental effort.
+
+Each frozen step size is about twice the posterior standard deviation of its coefficient. Across the four chains and the two coefficients, the ratio lies between `r sprintf("%.1f", min(step_ratio))` and `r sprintf("%.1f", max(step_ratio))`, a little below the factor of $2.4$ that @sec-metropolis gave for a Normal target.
+
+### Checking against Stan
+
+As in @sec-gibbs, we check our sampler against an independent implementation of the same model in Stan. The Stan program below uses the same likelihood and prior distributions, with `bernoulli_logit` for the logistic regression.
+
+```{r}
+#| label: stan-logistic
+#| cache: true
+#| cache.extra: !expr list(adhd$distract, adhd$avoid)
+#| results: hide
+#| message: false
+stan_logistic <- "
+data {
+  int<lower=0> N;
+  array[N] int<lower=0, upper=1> y;
+  vector[N] x;
+}
+parameters {
+  real beta_0;
+  real beta_1;
+}
+model {
+  beta_0 ~ normal(0, 2);
+  beta_1 ~ normal(0, 2);
+  y ~ bernoulli_logit(beta_0 + beta_1 * x);
+}
+"
+fit_stan_adhd <- stan(model_code = stan_logistic,
+                      data = list(N = nrow(adhd), y = adhd$distract, x = adhd$avoid),
+                      chains = 4, iter = 2000, seed = 1953, refresh = 0)
+```
+
+```{r}
+stan_adhd <- as.array(fit_stan_adhd, pars = c("beta_0", "beta_1"))   # iterations by chains by parameters
+stan_summary <- bind_rows(beta_0 = summarize_chains(stan_adhd[, , "beta_0"]),
+                          beta_1 = summarize_chains(stan_adhd[, , "beta_1"]), .id = "coefficient")
+stan_summary
+```
+
+```{r}
+#| include: false
+# Differences between the posterior means of the two samplers, and the standard errors of these differences.
+mean_difference <- abs(adhd_summary$mean - stan_summary$mean)
+difference_se <- sqrt(adhd_summary$mcse^2 + stan_summary$mcse^2)
+```
+
+The posterior means from Stan differ from ours by `r sprintf("%.3f", mean_difference[1])` for $\beta_0$ and by `r sprintf("%.3f", mean_difference[2])` for $\beta_1$. The two samplers are independent, so the standard error of a difference is the square root of the sum of the two squared MCSEs, which is `r sprintf("%.3f", difference_se[1])` for $\beta_0$ and `r sprintf("%.3f", difference_se[2])` for $\beta_1$. Both differences are less than twice their standard errors, and the posterior standard deviations from the two samplers are also close.
+
+## The Bayesian lasso
+
+In the logistic regression, both parameters required Metropolis steps. In the next model, we combine Metropolis steps for the regression coefficients with a Gibbs step for the error variance.
+
+We return to the diabetes data of @sec-gibbs, with ten standardized predictors and a centered response:
+
+```{r}
+data(diabetes, package = "lars")
+X <- scale(diabetes$x)
+colnames(X) <- colnames(diabetes$x)
+y <- as.numeric(diabetes$y - mean(diabetes$y))
+n <- nrow(X)
+p <- ncol(X)
+```
+
+The Normal prior of @sec-gibbs shrinks the regression coefficients toward zero. If we believe that only a few predictors matter, we may prefer a prior that shrinks small coefficients strongly toward zero while allowing large coefficients to remain relatively large. The **Laplace** (double-exponential) prior has this property:
+$$
+f(\beta_j) = \frac{\lambda}{2} \exp(-\lambda |\beta_j|),
+$$
+with a sharp peak at zero and tails heavier than those of the Normal distribution. Regression with Laplace priors on the coefficients is a Bayesian counterpart of the lasso penalty and is known as the **Bayesian lasso** [@park2008bayesian]. In the version of @park2008bayesian, the prior of the coefficients depends on the error variance, with $\lambda/\sigma$ in the place of $\lambda$. They condition on $\sigma^2$ because it guarantees a posterior with a single mode, and they show by example that the posterior under the prior we use can have more than one. We use the version above, in which the prior of the coefficients does not involve $\sigma^2$, because it leaves the full conditional of $\sigma^2$ Inverse-Gamma. We retain the $\text{Inverse-Gamma}(a,b)$ prior for the error variance. Exercise 10.4 takes up the version of @park2008bayesian.
+
+The lasso estimate can set coefficients exactly to zero. The posterior under the Laplace prior cannot, because this prior is continuous and assigns no positive probability to a coefficient being exactly zero. The Bayesian lasso shrinks coefficients and does not select them. We turn to selection in Chapter 11 (Bayesian Variable Selection).
+
+To find the full conditional of $\beta_j$, we follow the derivation of @sec-gibbs up to the point where the prior enters. With the partial residual $r_{ij} = y_i - \sum_{k \neq j} x_{ik}\beta_k$, we obtain
+$$
+f(\beta_j \mid \boldsymbol{\beta}_{-j}, \sigma^2, y) \propto \exp\!\left\{ -\frac{1}{2\sigma^2} \sum_i (r_{ij} - x_{ij}\beta_j)^2 - \lambda |\beta_j| \right\},
+$$
+a Normal kernel multiplied by a factor with a kink at zero. This is not a Normal full conditional, nor another distribution that R has a function to draw from. We therefore cannot use the Normal Gibbs update of @sec-gibbs. The full conditional of $\sigma^2$, however, does not involve the prior of the coefficients and remains Inverse-Gamma.
+
+We can therefore update the variance with a Gibbs step and the ten coefficients with Metropolis steps. For their version of the model, @park2008bayesian obtain a Gibbs sampler for all parameters by adding unknowns, as we did for the ex-Gaussian model in @sec-gibbs-unknowns. The Metropolis steps spare us that derivation.
+
+The sampler follows `gibbs_regression()` of @sec-gibbs. Where that sampler drew $\beta_j$ from its Normal full conditional, this one calls `adaptive_metropolis_step()` using the logarithm of the full conditional above, up to a constant. The partial residuals and the draw of $\sigma^2$ remain unchanged. We initialize all ten step sizes at 10.
+
+```{r}
+gibbs_lasso <- function(init, n_iter, y, X, lambda = 1, a = 2, b = 1, step_size = 1,
+                        n_adapt = floor(n_iter / 2)) {
+  n <- nrow(X)
+  p <- ncol(X)
+  beta <- init[1:p]
+  sigma2 <- init[p + 1]
+  step_size <- rep(step_size, length.out = p)
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = p + 1)
+  accepted <- matrix(FALSE, nrow = n_iter, ncol = p)
+  resid <- as.vector(y - X %*% beta)
+
+  for (t in seq_len(n_iter)) {
+    for (j in seq_len(p)) {                                  # 1. update beta_1, ..., beta_p
+      r_j <- resid + X[, j] * beta[j]                        #    partial residual
+      log_conditional <- function(value) {                   #    log full conditional of beta_j
+        -0.5 * sum((r_j - X[, j] * value)^2) / sigma2 - lambda * abs(value)
+      }
+      step <- adaptive_metropolis_step(beta[j], log_conditional, step_size[j], t, n_adapt)
+      beta[j] <- step$value
+      step_size[j] <- step$step_size
+      accepted[t, j] <- step$accepted
+      resid <- r_j - X[, j] * beta[j]
+    }
+    sigma2 <- 1 / rgamma(1, shape = a + n / 2,                # 2. update sigma2
+                         rate = b + 0.5 * sum(resid^2))
+    draws[t, ] <- c(beta, sigma2)                            # record
+  }
+
+  keep <- if (n_adapt < n_iter) (n_adapt + 1):n_iter else seq_len(n_iter)
+  colnames(draws) <- c(colnames(X), "sigma2")
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = colMeans(accepted[keep, , drop = FALSE]),
+    step_size = step_size
+  )
+}
+```
+
+As for the logistic regression, we run four chains from different starting values, here with 5,000 iterations each.
+
+```{r}
+set.seed(1953)
+inits_lasso <- list(c(rep(0, p), var(y)),
+                    c(rep(20, p), var(y) / 2),
+                    c(rep(-20, p), 2 * var(y)),
+                    c(rep(c(-20, 20), p / 2), var(y)))
+fits_lasso <- map(inits_lasso, \(init) {
+  gibbs_lasso(init = init, n_iter = 5000, y = y, X = X, lambda = 1, step_size = 10)
+})
+```
+
+Each chain adapted its step sizes during the first 2,500 iterations and then froze them. We examine the frozen step sizes of the four chains:
+
+```{r}
+step_sizes_lasso <- sapply(fits_lasso, \(fit) fit$step_size)   # one column per chain
+colnames(step_sizes_lasso) <- paste0("chain_", 1:4)
+as_tibble(step_sizes_lasso) |> mutate(predictor = colnames(X), .before = 1)
+```
+
+```{r}
+#| include: false
+# The range of the acceptance rates of the forty Metropolis steps, quoted in the text.
+accept_range_lasso <- range(sapply(fits_lasso, \(fit) fit$accept_rate))
+# The Normal-prior posterior of the Gibbs chapter, for the comparison in the figure:
+# the blocked Gibbs sampler of that chapter with tau2 = 100, a = 2, b = 1.
+set.seed(1953)
+normal_prior_draws <- local({
+  n_iter <- 5000
+  sigma2 <- var(y)
+  XtX <- crossprod(X)
+  Xty <- crossprod(X, y)
+  out <- matrix(NA_real_, n_iter, p, dimnames = list(NULL, colnames(X)))
+  for (t in seq_len(n_iter)) {
+    V <- solve(XtX / sigma2 + diag(1 / 100, p))
+    beta <- as.vector(mvtnorm::rmvnorm(1, mean = V %*% Xty / sigma2, sigma = V))
+    sigma2 <- 1 / rgamma(1, shape = 2 + n / 2, rate = 1 + 0.5 * sum((y - X %*% beta)^2))
+    out[t, ] <- beta
+  }
+  as_tibble(out[-(1:500), ])
+})
+summarize_coefs <- function(draws, sampler) {
+  draws |>
+    pivot_longer(everything(), names_to = "predictor", values_to = "value") |>
+    group_by(predictor) |>
+    summarize(median = median(value),
+              lower = quantile(value, 0.025), upper = quantile(value, 0.975)) |>
+    mutate(sampler = sampler)
+}
+```
+
+The four chains arrived at similar step sizes for every coefficient, while the step sizes differ by a factor of about `r round(max(step_sizes_lasso) / min(step_sizes_lasso))` across coefficients. These are ten step sizes we did not have to tune by hand. The acceptance rates of the forty Metropolis steps lie between `r sprintf("%.2f", accept_range_lasso[1])` and `r sprintf("%.2f", accept_range_lasso[2])`.
+
+For each parameter, we compute the split $\widehat{R}$, the effective sample size, the posterior median, and the MCSE of that median from the 10,000 draws that the four chains made after adaptation.
+
+```{r}
+parameters <- c(colnames(X), "sigma2")
+lasso_chains <- map(parameters, \(name) {
+  sapply(fits_lasso, \(fit) fit$draws[[name]][2501:5000])     # one column per chain
+}) |>
+  set_names(parameters)
+lasso_summary <- map(lasso_chains, \(chains) {
+  tibble(rhat = rhat_basic(chains, split = TRUE), ess = ess_basic(chains),
+         median = median(chains), mcse = mcse_median(chains))
+}) |>
+  list_rbind(names_to = "parameter")
+lasso_summary
+```
+
+```{r}
+#| include: false
+# Numbers quoted in the next paragraph. The first ten rows of lasso_summary are the coefficients.
+stopifnot(lasso_summary$rhat < 1.01)
+ess_range_lasso <- range(lasso_summary$ess[1:p])
+```
+
+Every value of $\widehat{R}$ is below 1.01. The four chains started from different values and agree, so we see no sign of a second mode in the posterior for these data. The effective sample sizes of the ten coefficients lie between `r format(round(ess_range_lasso[1]), big.mark = ",")` and `r format(round(ess_range_lasso[2]), big.mark = ",")`. The variance, which is updated with a Gibbs step, has an effective sample size of `r format(round(lasso_summary$ess[p + 1]), big.mark = ",")`. The MCSEs of the posterior medians of the coefficients are at most `r sprintf("%.2f", max(lasso_summary$mcse[1:p]))`.
+
+@fig-lasso-forest compares the posterior under the Laplace prior, using draws made after adaptation, with the posterior under the Normal prior of @sec-gibbs.
+
+```{r}
+#| label: fig-lasso-forest
+#| echo: false
+#| fig-cap: "Posterior medians and 95% credible intervals for the diabetes coefficients under the Normal prior of the Gibbs chapter and under the Laplace prior with $\\lambda = 1$ (Metropolis-within-Gibbs). The Laplace prior pulls the weak coefficients toward zero and leaves the two strongest ones nearly where they were. Predictors are ordered by their posterior median under the Normal prior."
+#| fig-height: 4
+lasso_coefs <- as_tibble(map(lasso_chains[colnames(X)], as.vector))   # the four chains combined
+
+forest <- bind_rows(summarize_coefs(normal_prior_draws, "Normal prior (Gibbs)"),
+                    summarize_coefs(lasso_coefs, "Laplace prior (MwG)"))
+predictor_order <- forest |>
+  filter(sampler == "Normal prior (Gibbs)") |>
+  arrange(median) |>
+  pull(predictor)
+forest |>
+  mutate(predictor = factor(predictor, levels = predictor_order)) |>
+  ggplot(aes(median, predictor, xmin = lower, xmax = upper, color = sampler)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray60") +
+  geom_pointrange(position = position_dodge(width = 0.5), size = 0.3) +
+  scale_color_manual(values = c("Normal prior (Gibbs)" = "#552E6B",
+                                "Laplace prior (MwG)" = "#EF6C00"), name = NULL) +
+  labs(x = "Coefficient (standardized predictor)", y = NULL)
+```
+
+The Laplace prior produces stronger shrinkage for several coefficients. The coefficients of `bmi` and `ltg` change little. For `map`, the posterior median drops from about $15$ to about $9$, and the interval still excludes zero. The largest change is for `sex`. Its median goes from about $-10$ to about $-1$, and its interval excluded zero under the Normal prior but covers zero under the Laplace prior. For `hdl`, the median is roughly halved. The intervals of `age`, `tc`, `ldl`, `tch`, and `glu` covered zero under the Normal prior as well. Under the Laplace prior, they are narrower and their medians are close to zero.
+
+Here $\lambda = 1$ is a strong choice on the scale of this response, which has a standard deviation of `r round(sd(diabetes$y))`. Exercise 10.3 varies $\lambda$ and checks the sampler against Stan's `double_exponential` prior.
+
+## Component-wise Metropolis {#sec-mwg-componentwise}
+
+In @sec-metropolis-multivariate, the Metropolis algorithm became less efficient as the dimension grew. That experiment used a $d$-dimensional standard Normal target. We repeat it here using a Metropolis step for each coordinate, an approach called **component-wise Metropolis**.
+
+The coordinates of this target are independent, so the full conditional of $\theta_j$ is standard Normal, regardless of the values of the other coordinates. For the full-vector sampler, we use the optimal scaling $2.38/\sqrt{d}$. For the component-wise sampler, we use a fixed step size of $2.4$, which is close to optimal for a one-dimensional standard Normal target. We set `n_adapt = 0` so that the step size is not adapted.
+
+```{r}
+componentwise_std_normal <- function(d, n_iter, step_size = 2.4) {
+  theta <- rep(0, d)
+  draws <- matrix(NA_real_, nrow = n_iter, ncol = d)
+  accepted <- matrix(FALSE, nrow = n_iter, ncol = d)
+  log_conditional <- \(value) -0.5 * value^2                 # log full conditional of theta_j
+
+  for (t in seq_len(n_iter)) {
+    for (j in seq_len(d)) {                                  # update theta_1, ..., theta_d
+      step <- adaptive_metropolis_step(theta[j], log_conditional, step_size, t, n_adapt = 0)
+      theta[j] <- step$value
+      accepted[t, j] <- step$accepted
+    }
+    draws[t, ] <- theta                                      # record
+  }
+
+  colnames(draws) <- paste0("theta_", seq_len(d))
+  list(
+    draws = as_tibble(draws) |> mutate(iteration = seq_len(n_iter), .before = 1),
+    accept_rate = colMeans(accepted)
+  )
+}
+
+set.seed(1953)
+log_std_normal <- function(theta) -0.5 * sum(theta^2)
+
+dims <- c(2, 5, 10, 20, 50)
+comparison <- map(dims, \(d) {
+  full <- metropolis(log_std_normal, init = rep(0, d), n_iter = 5000, step_size = 2.38 / sqrt(d))
+  comp <- componentwise_std_normal(d, n_iter = 5000)
+  tibble(d = d,
+         sampler = c("Full-vector Metropolis", "Component-wise (MwG)"),
+         accept_rate = c(full$accept_rate, mean(comp$accept_rate)),
+         ess = c(mean(map_dbl(full$draws[, -1], ess_basic)),
+                 mean(map_dbl(comp$draws[, -1], ess_basic))))
+}) |> list_rbind()
+```
+
+```{r}
+#| label: fig-full-vs-componentwise
+#| echo: false
+#| fig-cap: "Acceptance rate and average effective sample size per coordinate (out of 5,000 iterations) for a $d$-dimensional standard Normal target, using one full-vector Metropolis proposal per iteration or $d$ component-wise proposals per iteration. The acceptance rate and the effective sample size of the component-wise sampler stay roughly the same as the dimension grows."
+#| fig-height: 3
+comparison |>
+  pivot_longer(c(accept_rate, ess), names_to = "quantity") |>
+  mutate(quantity = recode(quantity, ess = "Effective sample size", accept_rate = "Acceptance rate")) |>
+  ggplot(aes(d, value, color = sampler)) +
+  geom_line() + geom_point() +
+  facet_wrap(~ quantity, scales = "free_y") +
+  scale_color_manual(values = c("Full-vector Metropolis" = "#552E6B",
+                                "Component-wise (MwG)" = "#EF6C00"), name = NULL) +
+  labs(x = "Number of parameters d", y = NULL)
+```
+
+The component-wise sampler maintains roughly the same acceptance rate and effective sample size per coordinate as the dimension increases. Because the coordinates are independent, each Metropolis step targets the same one-dimensional standard Normal distribution, regardless of how many other coordinates the model contains.
+
+The comparison needs one qualification. The component-wise sampler makes $d$ proposals per iteration, while the full-vector sampler makes only one. Here, a component-wise proposal is cheap because the full conditional of $\theta_j$ involves only one term of the joint density. The lasso was similar, since the partial residuals allowed us to update each coefficient without recomputing the entire regression. When every component-wise step requires evaluating the whole joint density, an iteration with $d$ steps costs correspondingly more. A larger effective sample size per iteration therefore does not necessarily mean more effective draws per second.
+
+We can now put the pieces of the last four chapters together. Gibbs sampling breaks a multivariate problem into one-dimensional updates. A Metropolis step can perform any of these updates using only the full conditional density up to a constant, and the joint posterior density provides such a function when the other parameters are held fixed. The Robbins–Monro update tunes the step size. We can therefore construct a Metropolis-within-Gibbs sampler that requires only a function evaluating the joint log posterior and a set of starting values. There is no need to derive the full conditionals or tune the step sizes by hand.
+
+This makes Metropolis-within-Gibbs a convenient general-purpose method, used in applied Bayesian software including the `bgms` package. Its convenience does not guarantee efficiency. Like the Gibbs sampler, it moves parallel to the axes and can mix slowly when parameters are strongly correlated. A direct Gibbs draw is generally preferable when the full conditional is available. We still need the diagnostics of @sec-diagnostics to assess whether the draws are reliable.
+
+## Chapter summary
+
+In this chapter, you combined the Gibbs sampler with the Metropolis algorithm.
+
+- The Gibbs sampler breaks a problem with many parameters into problems with one parameter each. A **Metropolis-within-Gibbs** sampler updates a parameter with a Gibbs step when we can draw from its full conditional, and with a Metropolis step when we cannot or when we have not derived the full conditional. The Metropolis step needs the full conditional only up to a constant, and the joint density is such a function.
+- A Gibbs sampler allows any update of a parameter that holds the other parameters fixed and **leaves the full conditional invariant**. A Gibbs step, a Metropolis step, and a Metropolis–Hastings step all do, and a single Metropolis step per parameter in each iteration is sufficient.
+- Every Metropolis step has its own **step size**, adapted with the Robbins–Monro update toward an acceptance rate of 0.44 during the first iterations and frozen afterward. We keep only the draws made after adaptation. The function `adaptive_metropolis_step()` performs one such update, and the sampler that we write for a model calls it for every parameter whose full conditional we cannot draw from.
+- In the **logistic regression**, both coefficients were updated with Metropolis steps. In the **Bayesian lasso**, the coefficients were updated with Metropolis steps and the variance with a Gibbs step. We checked both samplers with four chains, $\widehat{R}$, the effective sample size, and the MCSE, and the logistic regression sampler also against Stan.
+- The **effective sample size** of these samplers is a fraction of the number of draws. A Metropolis step rejects more than half of its proposals even at its optimal step size, and a sampler that updates one parameter at a time moves slowly when the parameters are correlated in the posterior.
+- With **component-wise Metropolis** for a standard Normal target, the effective sample size per coordinate stayed roughly the same as the number of coordinates grew, and that of the full-vector sampler fell. The component-wise sampler makes one proposal per parameter in each iteration. With adaptive steps for all parameters, the sampler requires only a function for the joint log posterior and starting values, and its draws need the diagnostics of @sec-diagnostics.
+
+## Quiz answers
+
+**Quiz 1.** The argument confuses convergence of a single update with invariance. For the sampler to have the right stationary distribution, each step only has to leave the joint target invariant. If $\boldsymbol{\theta}$ is a draw from $f$, then after one Metropolis step for $\theta_j$ that targets $f(\theta_j \mid \boldsymbol{\theta}_{-j})$, the vector is still a draw from $f$, because the Metropolis step satisfies detailed balance with respect to that full conditional. The chain as a whole converges to $f$ over many iterations, as the Metropolis algorithm of @sec-metropolis does. No single step has to reach the full conditional.
+
+**Quiz 2.** Larger. The children with $x_i = 0$ inform $\gamma_0$ and the children with $x_i = 1$ inform $\gamma_1$, so the likelihood is a product of a factor that contains only $\gamma_0$ and a factor that contains only $\gamma_1$. The two parameters are then nearly uncorrelated in the posterior. They are not exactly uncorrelated, because the Normal priors on $\beta_0$ and $\beta_1 = \gamma_1 - \gamma_0$ connect them. Updating one parameter at a time now loses little to correlation, and the effective sample size of each parameter comes close to that of a Metropolis step for a single parameter. The second of the two reasons in the text has been removed, and the first remains.
+
+## Exercises
+
+### Conceptual exercises
+
+::: {.exercise}
+**Exercise 10.1 (Gibbs or Metropolis?)**
+For each parameter of each model, say whether its full conditional is a standard distribution, so that it can get a Gibbs step, or not, in which case we give it a Metropolis step here. Name the distribution if it is standard.
+
+a. $Y_i \sim \text{Poisson}(\lambda)$, $\lambda \sim \text{Gamma}(s, r)$.
+b. $Y_i \sim \text{N}(\mu, \sigma^2)$, $\mu \sim \text{Cauchy}(7, 0.5)$, $\sigma^2 \sim \text{Inverse-Gamma}(a, b)$.
+c. $Y_i \sim \text{N}(\mu, \sigma^2)$, $\mu \sim \text{N}(\mu_0, \tau_0^2)$, $\sigma \sim \text{Exponential}(1)$.
+d. $Y_i \sim \text{Binomial}(n_i, \pi_i)$ with $\text{logit}(\pi_i) = \beta_0 + \beta_1 x_i$, $\beta_0, \beta_1 \sim \text{N}(0, 1)$.
+:::
+
+### Practical exercises
+
+::: {.exercise}
+**Exercise 10.2 (An Exponential prior on the standard deviation)**
+Return to the sleep data with $\mu \sim \text{N}(7, 0.5^2)$ and $\sigma \sim \text{Exponential}(1)$, the model of Exercise 6.8.
+
+a. Give the full conditional of $\mu$ given $\sigma$, and write a function that returns the logarithm of the full conditional of $\sigma$ given $\mu$, up to a constant.
+b. Write a Metropolis-within-Gibbs sampler for this model that draws $\mu$ from its full conditional and updates $\sigma$ with `adaptive_metropolis_step()`. Run it for 10,000 iterations. Report the frozen step size and the acceptance rate for $\sigma$.
+c. Compare the effective sample sizes of $\mu$ and $\sigma$ with those from the `metropolis()` sampler of Exercise 6.8, which proposes both parameters at once.
+:::
+
+::: {.exercise}
+**Exercise 10.3 (The lasso against Stan)**
+Write the Bayesian lasso for the diabetes data as a Stan model, using `beta ~ double_exponential(0, 1 / lambda)` for the prior.
+
+a. Fit it with $\lambda = 1$ and compare the posterior medians and 95% intervals with those from the four chains in `fits_lasso` in a forest plot.
+b. Run both samplers again with $\lambda = 0.1$ and with $\lambda = 10$. Describe how the posteriors of the coefficients of the weak predictors (`age`, `tc`, `ldl`) and of the strong predictors (`bmi`, `ltg`) respond.
+c. Which choice of $\lambda$ would you defend for these data, and on what grounds?
+:::
+
+::: {.exercise}
+**Exercise 10.4 (The prior of Park and Casella)**
+@park2008bayesian scale the Laplace prior of the Bayesian lasso by the error standard deviation,
+$$
+f(\beta_j \mid \sigma^2) = \frac{\lambda}{2\sigma} \exp\!\left(-\frac{\lambda |\beta_j|}{\sigma}\right).
+$$
+Use this prior for the diabetes data, and keep the $\text{Inverse-Gamma}(a,b)$ prior for $\sigma^2$ with $a = 2$ and $b = 1$.
+
+a. Write down the full conditionals of $\beta_j$ and of $\sigma^2$ up to a constant. Explain why the full conditional of $\sigma^2$ is no longer an Inverse-Gamma distribution.
+b. Adapt `gibbs_lasso()` so that it also updates $\sigma^2$ with `adaptive_metropolis_step()`. Let the function for the log full conditional of $\sigma^2$ return `-Inf` for a value that is not positive, so that such a proposal is rejected.
+c. In the chapter, the posterior median of $\sigma^2$ was about 3,090, so that of $\sigma$ was about 56. With $\lambda = 55$, the prior of this exercise is therefore close to the prior of the chapter with $\lambda = 1$. Run four chains of 5,000 iterations with $\lambda = 55$, starting the step sizes of the coefficients at 10 and the step size of $\sigma^2$ at 100. Report the split $\widehat{R}$, the effective sample size, the posterior median, and the MCSE of the median for every parameter. Compare the posterior medians and the effective sample size of $\sigma^2$ with those in the chapter.
+d. Repeat part c with $\lambda = 1$. What do $\widehat{R}$ and the effective sample sizes of `tc` and `ldl` tell you? Explain the result with the correlation between these two predictors and with what we saw in @sec-gibbs-mixing.
+:::
+
+### Applied exercises
+
+::: {.exercise}
+**Exercise 10.5 (Counting laws)**
+The `equality_index` data in the `bayesrules` package give, for each of the 50 states of the United States, the number of LGBTQ+ rights laws as of 2019 (`laws`), the percentage of residents who live in urban areas (`percent_urban`), and the political leaning of the state over time (`historical`, with the values `dem`, `gop`, and `swing`). Model the number of laws with the **Poisson regression**
+$$
+Y_i \mid \boldsymbol{\beta} \sim \text{Poisson}(\lambda_i), \qquad \log \lambda_i = \beta_0 + \beta_1\,\text{urban}_i + \beta_2\,\text{gop}_i + \beta_3\,\text{swing}_i,
+$$
+where $\text{urban}_i$ is the standardized percentage of urban residents, and $\text{gop}_i$ and $\text{swing}_i$ are one for a state with that leaning and zero otherwise. Give the four coefficients independent $\text{N}(0, 2^2)$ priors.
+
+a. Write `log_posterior(beta, y, X)` for this model. Write down the full conditional of $\beta_1$ up to a constant, and explain why none of the methods of @sec-gibbs-step-needs gives a practical way to draw from it.
+b. Write a Metropolis-within-Gibbs sampler for this model that updates each of the four coefficients with `adaptive_metropolis_step()`. Use `log_posterior()` as the logarithm of every full conditional up to a constant, with the other three coefficients at their current values. Run the sampler for 20,000 iterations from four zeros, with step sizes that start at one. Report the frozen step size and the acceptance rate of every coefficient, and the posterior mean and a 95% credible interval for $\beta_2$. What does $e^{\beta_2}$ compare?
+c. Compare the four step sizes with the posterior standard deviations of the four coefficients.
+d. Sample the same posterior with `adaptive_metropolis()`, which proposes all four coefficients at once. Compare the effective sample sizes of the two samplers. Keep in mind that your sampler evaluates the log posterior eight times per iteration, and `adaptive_metropolis()` once.
+:::

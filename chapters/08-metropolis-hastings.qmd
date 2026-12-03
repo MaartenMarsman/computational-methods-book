@@ -132,6 +132,15 @@ posterior_sigma <- tibble(sigma = seq(0.2, 2, length.out = 1000), density = f_si
 ```
 
 ```{r}
+#| include: false
+# Four chains of the uncorrected sampler, for the diagnostics quoted below the figure.
+set.seed(1953)
+wrong_chains <- sapply(c(0.3, 0.7, 1.5, 3), \(init) {
+  metropolis_lognormal_wrong(log_posterior_sigma, init = init, n_iter = 10000)$sigma[501:10000]
+})
+```
+
+```{r}
 #| label: fig-lognormal-wrong
 #| echo: false
 #| fig-cap: "A log-Normal proposal with the uncorrected Metropolis rule, for the standard deviation of sleep hours. The histogram of the 99,500 draws after the first 500 iterations is slightly shifted toward smaller values relative to the posterior density (purple curve)."
@@ -145,7 +154,9 @@ draws_wrong |>
   labs(x = expression(sigma), y = "Density")
 ```
 
-The histogram in @fig-lognormal-wrong lies slightly to the left of the posterior density. Its mean is `r round(mean(draws_wrong$sigma[-(1:500)]), 3)`, against `r round(mean_sigma, 3)` for the posterior. The difference is systematic and does not disappear with more iterations. Nevertheless, the uncorrected Metropolis algorithm still defines a valid Markov chain. It has a stationary distribution and converges to that distribution, but not to the intended posterior. Its effective sample size can be large and several chains can have $\widehat{R}$ close to $1$, even though they sample from the wrong distribution. These diagnostics assess sampling efficiency and agreement between chains, not whether the stationary distribution is the posterior we intended.
+The histogram in @fig-lognormal-wrong lies slightly to the left of the posterior density. Its mean is `r round(mean(draws_wrong$sigma[-(1:500)]), 3)`, against `r round(mean_sigma, 3)` for the posterior. The difference is systematic and does not disappear with more iterations. Nevertheless, the uncorrected Metropolis algorithm still defines a valid Markov chain. It has a stationary distribution and converges to that distribution, but not to the intended posterior.
+
+The diagnostics of @sec-diagnostics do not reveal that the chain samples from the wrong distribution. We ran four chains of $10{,}000$ iterations of the uncorrected sampler from the starting values $0.3$, $0.7$, $1.5$, and $3$, and discarded the first $500$ iterations of each. The split $\widehat{R}$ is `r sprintf("%.3f", rhat_basic(wrong_chains, split = TRUE))`, and the effective sample size is `r format(round(ess_basic(wrong_chains)), big.mark = ",")` for the 38,000 draws. The mean of their draws is `r sprintf("%.3f", mean(wrong_chains))` with an MCSE of `r sprintf("%.4f", mcse_mean(wrong_chains))`, so the posterior mean of `r sprintf("%.3f", mean_sigma)` is about `r round(abs(mean(wrong_chains) - mean_sigma) / mcse_mean(wrong_chains))` MCSEs away. These diagnostics assess sampling efficiency and agreement between chains, not whether the stationary distribution is the posterior we intended.
 
 ### The Hastings correction
 
@@ -333,30 +344,32 @@ metropolis_hastings <- function(log_target, init, n_iter, propose, log_q, ...) {
 }
 ```
 
-For the log-Normal proposal with $c = 0.5$, the two helper functions are one line each. We let `dlnorm()` evaluate the log proposal density rather than hard-coding the simplified correction $\sigma^\star / \sigma$, so that the same sampler works for any proposal we can draw from and evaluate.
+For the log-Normal proposal with $c = 0.5$, the two helper functions are one line each. We let `dlnorm()` evaluate the log proposal density rather than hard-coding the simplified correction $\sigma^\star / \sigma$, so that the same sampler works for any proposal we can draw from and evaluate. We run four chains of $10{,}000$ iterations from the starting values $0.3$, $0.7$, $1.5$, and $3$.
 
 ```{r}
 propose_lognormal <- function(sigma) sigma * exp(rnorm(1, mean = 0, sd = 0.5))
 log_q_lognormal <- function(to, from) dlnorm(to, meanlog = log(from), sdlog = 0.5, log = TRUE)
 
 set.seed(1953)
-fit_sigma <- metropolis_hastings(log_posterior_sigma, init = 1, n_iter = 10000,
-                                 propose = propose_lognormal,
-                                 log_q = log_q_lognormal)
-fit_sigma$accept_rate
+inits <- c(0.3, 0.7, 1.5, 3)
+fits_sigma <- map(inits, \(init) {
+  metropolis_hastings(log_posterior_sigma, init = init, n_iter = 10000,
+                      propose = propose_lognormal, log_q = log_q_lognormal)
+})
+map_dbl(fits_sigma, "accept_rate")
 ```
 
 ```{r}
 #| label: fig-mh-sigma
 #| echo: false
-#| fig-cap: "Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the chain. Right: histogram of the draws after 500 burn-in iterations, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density."
+#| fig-cap: "Metropolis–Hastings with a log-Normal proposal for the standard deviation of sleep hours. Left: trace of the first chain, which starts at $\\sigma = 0.3$. Right: histogram of the draws of the four chains after 500 burn-in iterations each, with the posterior density overlaid. With the Hastings correction the histogram follows the posterior density."
 #| fig-height: 3
-p_trace <- ggplot(fit_sigma$draws, aes(iteration, theta)) +
+p_trace <- ggplot(fits_sigma[[1]]$draws, aes(iteration, theta)) +
   geom_line(color = "#552E6B", linewidth = 0.3) +
   labs(x = "Iteration", y = expression(sigma))
 
-p_hist <- fit_sigma$draws |>
-  filter(iteration > 500) |>
+p_hist <- map(fits_sigma, \(fit) filter(fit$draws, iteration > 500)) |>
+  list_rbind() |>
   ggplot(aes(theta)) +
   geom_histogram(aes(y = after_stat(density)), bins = 40, fill = "#ECECEC", color = "white") +
   geom_line(data = posterior_sigma, aes(sigma, density), color = "#552E6B", linewidth = 1) +
@@ -366,6 +379,16 @@ p_trace | p_hist
 ```
 
 The histogram in @fig-mh-sigma follows the posterior density, where the histogram of the uncorrected sampler in @fig-lognormal-wrong did not. The two samplers use the same log-Normal proposal and differ only in the Hastings correction.
+
+We discard the first $500$ iterations of each chain and compute the split $\widehat{R}$, the effective sample size, and the posterior mean with its MCSE.
+
+```{r}
+sigma_chains <- sapply(fits_sigma, \(fit) fit$draws$theta[501:10000])
+c(rhat = rhat_basic(sigma_chains, split = TRUE), ess = ess_basic(sigma_chains))
+c(mean = mean(sigma_chains), mcse_mean = mcse_mean(sigma_chains))
+```
+
+The value of $\widehat{R}$ is below $1.01$, and the effective sample size is `r format(round(ess_basic(sigma_chains)), big.mark = ",")` for the 38,000 draws, nearly the same as for the uncorrected sampler. The estimated posterior mean is `r sprintf("%.3f", mean(sigma_chains))` with an MCSE of `r sprintf("%.4f", mcse_mean(sigma_chains))`, and it differs from the posterior mean of `r sprintf("%.3f", mean_sigma)` by less than its MCSE.
 
 ## The independence sampler
 

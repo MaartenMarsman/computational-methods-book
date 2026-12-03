@@ -572,7 +572,7 @@ tibble(sampler = c("adaptive, target 0.234", "fixed step size 0.5"),
 adaptation_plot(fit_bvn, param = "theta_1", ylab = expression(theta[1]))
 ```
 
-@fig-bvn-adapt shows the step-size adaptation and the trace of the first parameter. The adaptive sampler settles on a step size of about $1.3$ and achieves a larger effective sample size than the fixed-step sampler, although both effective sample sizes remain low. The target is concentrated along a narrow diagonal ridge, whereas the proposal is a round cloud. Increasing the step size also increases movements away from the ridge, where proposals are unlikely to be accepted. Adapting a single step size cannot account for the different scales along and across the ridge. @sec-gibbs, Chapter 10 (Metropolis-within-Gibbs), and Chapter 13 (Hamiltonian Monte Carlo) introduce updates that can better accommodate this structure.
+@fig-bvn-adapt shows the step-size adaptation and the trace of the first parameter. The adaptive sampler settles on a step size of about $1.3$ and achieves a larger effective sample size than the fixed-step sampler, although both effective sample sizes remain low. The target is concentrated along a narrow diagonal ridge, whereas the proposal is a round cloud. Increasing the step size also increases movements away from the ridge, where proposals are unlikely to be accepted. Adapting a single step size cannot account for the different scales along and across the ridge. @sec-gibbs, @sec-mwg, and Chapter 13 (Hamiltonian Monte Carlo) introduce updates that can better accommodate this structure.
 
 Together, these examples show the value and limitations of step-size adaptation. For roughly Normal, unimodal targets, it can recover useful step sizes without manual tuning. But achieving the target acceptance rate does not guarantee efficient exploration, as the bimodal and correlated examples demonstrate. Adaptation replaces the manual choice of a step size, not the need to inspect trace plots, $\widehat{R}$, and effective sample sizes, as discussed in @sec-diagnostics.
 
@@ -734,17 +734,30 @@ adaptive_metropolis <- function(log_target, init, n_iter, step_size = 1,
 }
 ```
 
-One call, with a starting value and the number of iterations, now replaces the manual step-size tuning of @sec-metropolis.
+One call, with a starting value and the number of iterations, now replaces the manual step-size tuning of @sec-metropolis. We run four chains of $10{,}000$ iterations on the sleep posterior. The chains start at $5$, $6$, $7.5$, and $8.5$, each with the default step size of $1$.
 
 ```{r}
 set.seed(1953)
-fit_sleep <- adaptive_metropolis(log_posterior, init = 5, n_iter = 10000)
-c(accept_rate = fit_sleep$accept_rate,
-  frozen_step_size = tail(fit_sleep$step_sizes$step_size, 1),
-  ess = ess_basic(fit_sleep$draws$theta[5001:10000]))
+inits <- c(5, 6, 7.5, 8.5)
+fits_sleep <- map(inits, \(init) {
+  adaptive_metropolis(log_posterior, init = init, n_iter = 10000)
+})
+frozen_step_size <- map_dbl(fits_sleep, \(fit) tail(fit$step_sizes$step_size, 1))
+accept_rate <- map_dbl(fits_sleep, "accept_rate")
+tibble(chain = 1:4, frozen_step_size, accept_rate)
 ```
 
-The sampler started at $\mu = 5$, well outside the posterior region, with the default step size of $1$. It arrived at a frozen step size of `r round(tail(fit_sleep$step_sizes$step_size, 1), 2)` and an acceptance rate of `r round(fit_sleep$accept_rate, 2)`, without any information about the posterior beyond its log density. The effective sample size of the retained draws can be compared with the hand-tuned results of @sec-metropolis.
+The four frozen step sizes lie between `r sprintf("%.3f", min(frozen_step_size))` and `r sprintf("%.3f", max(frozen_step_size))`, close to the step size of `r sprintf("%.2f", step_44)` that gives an acceptance rate of $0.44$ on this posterior. The acceptance rates lie between `r sprintf("%.3f", min(accept_rate))` and `r sprintf("%.3f", max(accept_rate))`. The sampler found these step sizes without any information about the posterior beyond its log density.
+
+From the $5{,}000$ draws that each chain made after adaptation, we compute the split $\widehat{R}$, the effective sample size, and the posterior mean with its MCSE.
+
+```{r}
+mu_chains <- sapply(fits_sleep, \(fit) fit$draws$theta[5001:10000])
+c(rhat = rhat_basic(mu_chains, split = TRUE), ess = ess_basic(mu_chains))
+c(mean = mean(mu_chains), mcse_mean = mcse_mean(mu_chains))
+```
+
+The value of $\widehat{R}$ is below $1.01$. The effective sample size is `r format(round(ess_basic(mu_chains)), big.mark = ",")` for the 20,000 draws, which is `r round(100 * ess_basic(mu_chains) / length(mu_chains))`% of their number. For the run with the hand-picked step size of $0.5$ in @sec-metropolis, it was 20%. The estimated posterior mean is `r sprintf("%.3f", mean(mu_chains))` with an MCSE of `r sprintf("%.3f", mcse_mean(mu_chains))`, and it differs from the exact value of `r sprintf("%.3f", mu_n)` by less than its MCSE.
 
 ::: {.bookbox title="Checking the adaptive Metropolis sampler"}
 After adaptation, assess the retained draws using the usual MCMC diagnostics from @sec-diagnostics, including trace plots, $\widehat{R}$ across multiple chains, and effective sample sizes.
